@@ -87,9 +87,12 @@ jobs:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           additional_permissions: |
             actions: read
-          prompt: "/factory:rework ${{ needs.decide.outputs.pr }} ${{ github.event.workflow_run.id }} (this is rework round ${{ needs.decide.outputs.round }})"
+          # The action doesn't load plugins from --plugin-dir, so the skill is read from the pinned harness checkout.
+          prompt: |
+            Rework pull request #${{ needs.decide.outputs.pr }}; the failed workflow run is ${{ github.event.workflow_run.id }}. This is rework round ${{ needs.decide.outputs.round }}.
+            Read .harness/plugins/factory/skills/rework/SKILL.md and follow it exactly. Wherever it or any file it points to says ${CLAUDE_PLUGIN_ROOT}, use .harness/plugins/factory.
+            The .harness directory is the factory's own checkout: never edit, stage or commit anything in it.
           claude_args: |
-            --plugin-dir .harness/plugins/factory
             --model ${{ inputs.model }}
             --max-turns 120
             --allowedTools "Read,Glob,Grep,Edit,Write,Agent,Bash(make:*),Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git add:*),Bash(git commit:*),Bash(git push:*),Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr comment:*),Bash(gh pr edit:*),Bash(gh issue view:*),Bash(gh run view:*),Bash(gh api:*)"

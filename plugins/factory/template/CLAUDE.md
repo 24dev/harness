@@ -9,6 +9,11 @@ This repo is built with the `factory` plugin from [24dev/harness](https://github
 - Gates: `make setup lint typecheck test eval verify`
 - Build anything: `/factory:run <requirement>`
 
+If `/factory:run` or the other `/factory:` skills aren't available in this session, the plugin isn't installed here. Don't build product changes without it. Tell the human how to install it, then stop:
+
+- Cloud sessions, Claude Tag in Slack and scheduled tasks: add the marketplace `24dev/harness` and the `factory` plugin at claude.ai/customize/plugins, then start a new session.
+- Terminal or desktop app: `/plugin install factory --marketplace 24dev/harness`, then `/reload-plugins`.
+
 ## Project notes
 
 _Stack, run commands and anything an agent needs that the architecture docs don't cover. Filled in by `/factory:foundation`._

@@ -1,7 +1,7 @@
 {
   "name": "factory",
   "displayName": "Software Factory",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Run any repo as a software factory: plan with grill/spec/tickets, build through fixed agent stations, gate every PR with Claude Review and a merge-danger gate.",
   "author": { "name": "24dev" },
   "repository": "https://github.com/24dev/harness",
