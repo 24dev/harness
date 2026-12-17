@@ -100,7 +100,9 @@ Stations talk through pointers (issue numbers, file paths, SHAs), never pasted c
 ## Setting up a repo
 
 1. **You:** create the repo with a first commit on `main`.
-2. **You, once per machine:** `/plugin marketplace add 24dev/harness`, then `/plugin install factory@harness`.
+2. **You, once:** install the plugin on each surface you use.
+   - **Cloud sessions, Claude Tag, scheduled tasks:** add the marketplace `24dev/harness` and the `factory` plugin at [claude.ai/customize/plugins](https://claude.ai/customize/plugins). Cloud sessions load only account plugins and ignore marketplaces declared in a repo's settings.
+   - **Terminal and desktop app:** `/plugin install factory --marketplace 24dev/harness`, then `/reload-plugins`.
 3. In the repo: `/factory:init <name> <one-line description>`. It opens a PR with the template above. It never overwrites existing files, only merges into them.
 4. **You:** enable GitHub Actions, install the [Claude GitHub App](https://github.com/apps/claude), add one Actions secret: `ANTHROPIC_API_KEY` (best for CI) or `CLAUDE_CODE_OAUTH_TOKEN` (`claude setup-token`).
 5. **You:** merge the init PR (its own review fails closed until the secret exists).
@@ -231,6 +233,8 @@ Its warning: a support assistant scored 62% → 91% while still burying the deli
 - [ ] Tighten `risk-paths.txt`, `docs/RISK.md` and the review skill until they agree with you.
 - [ ] Build `evals/factory/` from those PRs.
 - [ ] Turn on `FACTORY_AUTOMERGE=on` with `max_risk` `low`; later consider `medium`. High-risk PRs and factory files always keep a human.
+
+**Cloud sessions need the account plugin.** A cloud session ignores the marketplace in a repo's `.claude/settings.json`, because adding it needs the workspace trust dialog, which cloud sessions don't show. Without the account plugin, `/factory:run` doesn't exist there; the app template's `CLAUDE.md` tells agents to stop and say so instead of building outside the factory.
 
 **Check on first use:** the CI rework workflow pushes as the Claude GitHub App so its commits retrigger CI; watch the first real run. Plugin agents ignore `permissionMode`, `hooks` and `mcpServers` frontmatter, so permissions live in each app's settings. Claude Ship and Claude Tag need Team or Enterprise; Claude Ship isn't available with the HIPAA configuration, ZDR or customer-managed keys.
 

@@ -19,4 +19,5 @@ Scaffold a repo so the factory can run in it. The harness itself stays in the pl
    - add one Actions secret: `ANTHROPIC_API_KEY` or `CLAUDE_CODE_OAUTH_TOKEN`;
    - merge the PR (its own review fails closed until the secret exists);
    - run `${CLAUDE_PLUGIN_ROOT}/scripts/protect-repo.sh <owner/repo>` as a repo admin;
+   - add the marketplace `24dev/harness` and the `factory` plugin at claude.ai/customize/plugins, so cloud sessions, Claude Tag and scheduled tasks load it (they ignore marketplaces declared in a repo's settings);
    - run `/factory:foundation`.

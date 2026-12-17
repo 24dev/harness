@@ -3,7 +3,9 @@
 Once per app repo. Steps marked **you** need a human with admin rights.
 
 1. **You:** create the repo with a first commit on `main` (a README is enough).
-2. **You:** install the plugin once on your machine: `/plugin marketplace add 24dev/harness`, then `/plugin install factory@harness`. Repos set up with `/factory:init` also declare it in `.claude/settings.json`, so collaborators and cloud sessions get it automatically.
+2. **You:** install the plugin on every surface you use:
+   - **Cloud sessions, Claude Tag in Slack and scheduled tasks:** add the marketplace `24dev/harness` and the `factory` plugin to your claude.ai account at [claude.ai/customize/plugins](https://claude.ai/customize/plugins), then start a new session. Cloud sessions load only account plugins; they ignore marketplaces declared in a repo's `.claude/settings.json`.
+   - **Terminal and desktop app:** `/plugin install factory --marketplace 24dev/harness`, then `/reload-plugins`. Repos set up with `/factory:init` also declare it in `.claude/settings.json`, so collaborators get prompted after trusting the folder.
 3. In the repo, run `/factory:init <name> <one-line description>`. It opens a PR with the project template: `CLAUDE.md`, `.claude/settings.json`, `Makefile`, `scripts/gate.sh`, `ci.yml`, the four `factory-*.yml` callers, `risk-paths.txt`, architecture and ADR scaffolding, `GLOSSARY.md`, `evals/`.
 4. **You:** make sure GitHub Actions is enabled, install the [Claude GitHub App](https://github.com/apps/claude), and add one Actions secret: `ANTHROPIC_API_KEY` (best for CI) or `CLAUDE_CODE_OAUTH_TOKEN` (`claude setup-token`, billed to your subscription).
 5. **You:** merge the init PR. Its own review fails closed until the secret exists.

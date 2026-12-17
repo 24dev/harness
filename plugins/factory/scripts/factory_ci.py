@@ -156,9 +156,15 @@ def publish():
         review = json.loads(raw)
         assert review["verdict"] in ("pass", "fail")
     except Exception:
+        if os.environ.get("SETUP_MISSING") == "true":
+            summary = ("Setup needed: no `ANTHROPIC_API_KEY` or `CLAUDE_CODE_OAUTH_TOKEN` secret reached the review, so Claude didn't run "
+                       "and the change is held. Add one under Settings > Secrets and variables > Actions, then re-run this check.")
+            reason = "missing Claude credentials in Actions secrets"
+        else:
+            summary = "The review run produced no valid verdict, so the change is held. Open the run log, fix the cause, and re-run the Claude Review check."
+            reason = "no structured output from the reviewer"
         review = {"verdict": "fail", "risk": "high", "door": "one-way", "blast_radius": "unknown",
-                  "needs_human": True, "summary": "The review run produced no valid verdict, so the change is held. Re-run the Claude Review check.",
-                  "findings": [], "risk_reasons": ["no structured output from the reviewer"]}
+                  "needs_human": True, "summary": summary, "findings": [], "risk_reasons": [reason]}
 
     if any(f["severity"] in ("blocker", "major") for f in review.get("findings", [])):
         review["verdict"] = "fail"

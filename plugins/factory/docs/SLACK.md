@@ -5,9 +5,10 @@ Claude Tag puts `@Claude` in your Slack channels. Each thread runs a working ses
 ## One-time setup (Claude org admin)
 
 1. Pair Claude Tag with the Slack workspace from the Claude admin settings, and set a monthly spend limit.
-2. Give Claude access to the GitHub repo through the Claude GitHub App (the same app CI uses).
-3. Create a channel for the factory (for example `#aria-factory`), add `@Claude`, and connect the repo to that channel. Access is set per channel, so everyone in it works with the same permissions.
-4. Test in a private channel first.
+2. Add the `factory` plugin to the account Claude Tag runs under, at claude.ai/customize/plugins (marketplace `24dev/harness`). Claude Tag runs in cloud environments, which load only account plugins.
+3. Give Claude access to the GitHub repo through the Claude GitHub App (the same app CI uses).
+4. Create a channel for the factory (for example `#aria-factory`), add `@Claude`, and connect the repo to that channel. Access is set per channel, so everyone in it works with the same permissions.
+5. Test in a private channel first.
 
 ## Using it
 
