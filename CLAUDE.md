@@ -29,6 +29,16 @@ All gates go through the Makefile so CI and agents run the same thing:
 
 `make setup` · `make lint` · `make typecheck` · `make test` · `make eval` · `make verify` · `make ci` (everything CI runs)
 
+## GitHub from cloud sessions
+
+Claude Code cloud sessions (web, mobile, scheduled, Slack) can't use GitHub's GraphQL API, so `gh pr create`, `gh pr checks`, `gh pr view --json` and `gh issue view --json` fail there. Use REST everywhere so the same steps work on every runner:
+
+- Open a PR: `gh api repos/{owner}/{repo}/pulls -f title='…' -f head=<branch> -f base=<base> -F body=@<file>`
+- Read a PR / issue: `gh api repos/{owner}/{repo}/pulls/<n>`, `gh api repos/{owner}/{repo}/issues/<n>`, and `…/issues/<n>/comments`
+- Wait for and summarise checks: `scripts/factory/pr-status.sh <pr>` (exit 0 green, 3 waiting on a human, 1 failed)
+- Labels: `gh api repos/{owner}/{repo}/issues/<n>/labels -f 'labels[]=<label>'`
+- Failed job logs: `gh api repos/{owner}/{repo}/actions/jobs/<job-id>/logs`
+
 ## Agent skills
 
 ### Issue tracker

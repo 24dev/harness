@@ -10,7 +10,7 @@ You run one ticket from ready to a green PR. You coordinate; the station agents 
 
 ## Setup
 
-1. Read the ticket and its spec with `gh issue view <n> --json number,title,body,labels,comments`. Read `docs/architecture/COMMANDMENTS.md` and the ticket's `## Stations` section.
+1. Read the ticket and its spec with the REST calls in `CLAUDE.md` (`gh api repos/{owner}/{repo}/issues/<n>` and its `/comments`). Read `docs/architecture/COMMANDMENTS.md` and the ticket's `## Stations` section.
 2. In your worktree, make sure you are on a fresh branch `factory/<ticket>-<slug>` created from the base branch the orchestrator gave you. Assign the ticket to the session's GitHub identity and comment that work started.
 3. Record the worktree's absolute path. Every station agent you start gets it, with the ticket and spec numbers, as context pointers.
 
@@ -31,16 +31,16 @@ A software engineer who believes a test is wrong must not change it. Send the di
 
 Once every station passes:
 
-1. Push the branch and open the PR against the base branch. Write the body by following `.claude/skills/pr/SKILL.md`: Summary, Evidence (the QA evidence and test output), Merge Danger (door type and blast radius). Add `Closes #<ticket>` and `Part of #<spec>`.
+1. Push the branch and open the PR against the base branch with `gh api repos/{owner}/{repo}/pulls` (see `CLAUDE.md`; `gh pr create` fails in cloud sessions). Write the body by following `.claude/skills/pr/SKILL.md`: Summary, Evidence (the QA evidence and test output), Merge Danger (door type and blast radius). Add `Closes #<ticket>` and `Part of #<spec>`.
 2. Use the glossary's terms in the title and body.
 
 ## CI loop
 
 You stay with the PR until CI agrees. Repeat, at most 5 rounds:
 
-1. Wait for checks: `gh pr checks <pr> --watch`.
-2. All green, including the Claude Review check: you are done. If the only red check is `factory/merge-gate` with a description starting `HUMAN:`, you are also done: the change is classed as risky and waits for a human approval, which you report.
-3. Something failed: read the sticky `factory-review` comment and inline review comments, and the failed job logs with `gh run view <run-id> --log-failed`. Send the findings to **software-engineer** as a pointer, re-run the stations the fix touches (always **spec-reviewer**), push, and go back to 1.
+1. Wait for checks: `scripts/factory/pr-status.sh <pr>`.
+2. Exit 0 (all green, including the Claude Review check): you are done. Exit 3 (green, but `factory/merge-gate` waits on a human): you are also done; the change is classed as risky and waits for a human approval, which you report.
+3. Something failed: read the sticky `factory-review` comment (`gh api repos/{owner}/{repo}/issues/<pr>/comments`), the inline review comments (`gh api repos/{owner}/{repo}/pulls/<pr>/comments`), and the failed job logs (`gh api repos/{owner}/{repo}/actions/jobs/<job-id>/logs`). Send the findings to **software-engineer** as a pointer, re-run the stations the fix touches (always **spec-reviewer**), push, and go back to 1.
 
 If you hit the round cap, or the session is about to end, add the `factory:rework-in-ci` label so the CI rework loop continues without you, comment what is left, and report.
 
