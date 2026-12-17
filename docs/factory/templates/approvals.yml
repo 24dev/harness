@@ -1,0 +1,21 @@
+# Starting Claude Approvals policy that mirrors the factory's merge gate.
+# Copy to .claude/approvals.yml on main only when your org has Claude Ship. It starts in observe mode.
+# Check every key against the policy reference before enforcing:
+# https://code.claude.com/docs/en/approvals-policy.md
+version: 1
+mode: observe
+rules:
+  - purpose: "Routine changes merge on green checks; Claude reviews but doesn't approve."
+    paths: ["**"]
+    verdict: { claude: comments, seats: 0 }
+    advisory: [claude/code_review]
+
+  - purpose: "The factory, CI, architecture and ADRs are one-way doors and need a person."
+    paths: [".claude/**", ".github/**", "scripts/factory/**", "Makefile", "docs/architecture/**", "docs/adr/**"]
+    verdict: { claude: comments, seats: 1 }
+    advisory: [claude/code_review]
+
+  - purpose: "Data, auth, consent and infrastructure changes need a person."
+    paths: ["**/migrations/**", "**/*.sql", "**/auth/**", "**/consent/**", "**/infra/**", "**/*.tf"]
+    verdict: { claude: comments, seats: 1 }
+    advisory: [claude/code_review]

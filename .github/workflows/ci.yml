@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  gates:
+    name: gates
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+
+      # The foundation phase replaces this step with the stack's setup action and dependency cache.
+      - name: Set up toolchain
+        run: echo "No stack chosen yet; see docs/factory/FOUNDATION.md"
+
+      - run: make setup
+      - run: make lint
+      - run: make typecheck
+      - run: make test
+
+  evals:
+    name: evals
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    needs: gates
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+    steps:
+      - uses: actions/checkout@v6
+      - name: Set up toolchain
+        run: echo "No stack chosen yet; see docs/factory/FOUNDATION.md"
+      - run: make setup
+      - run: make eval

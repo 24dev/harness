@@ -1,0 +1,64 @@
+name: Claude Review
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+concurrency:
+  group: claude-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    name: review
+    if: github.event.pull_request.draft == false && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
+      statuses: write
+      actions: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Load review schema
+        id: schema
+        run: echo "json=$(jq -c . .github/factory/review-schema.json)" >> "$GITHUB_OUTPUT"
+
+      - name: Mark merge gate pending
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          gh api "repos/${{ github.repository }}/statuses/${{ github.event.pull_request.head.sha }}"
+          -f state=pending -f context=factory/merge-gate -f description="Claude Review running"
+
+      - name: Review
+        id: review
+        continue-on-error: true
+        uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          prompt: "/factory-review ${{ github.repository }} ${{ github.event.pull_request.number }}"
+          claude_args: |
+            --model claude-opus-5-5
+            --max-turns 80
+            --json-schema '${{ steps.schema.outputs.json }}'
+            --allowedTools "Read,Glob,Grep,Agent,mcp__github_inline_comment__create_inline_comment,Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh issue view:*),Bash(gh api:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git merge-base:*)"
+
+      - name: Publish verdict and set merge gate
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OUTPUT: ${{ steps.review.outputs.structured_output }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          MAX_REVIEW_ROUNDS: ${{ vars.FACTORY_MAX_REVIEW_ROUNDS || '5' }}
+        run: python3 scripts/factory/factory_ci.py publish

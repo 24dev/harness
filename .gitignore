@@ -1,0 +1,15 @@
+.env
+.env.*
+!.env.example
+
+.DS_Store
+node_modules/
+dist/
+build/
+coverage/
+
+# Runtime evidence: keep the written reports, not the bulky artifacts.
+.factory/evidence/**/*
+!.factory/evidence/**/
+!.factory/evidence/**/*.md
+.factory/tmp/

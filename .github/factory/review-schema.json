@@ -1,0 +1,30 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["verdict", "risk", "door", "blast_radius", "needs_human", "summary", "findings"],
+  "properties": {
+    "verdict": { "type": "string", "enum": ["pass", "fail"] },
+    "risk": { "type": "string", "enum": ["low", "medium", "high"] },
+    "door": { "type": "string", "enum": ["one-way", "two-way"] },
+    "blast_radius": { "type": "string" },
+    "needs_human": { "type": "boolean" },
+    "risk_reasons": { "type": "array", "items": { "type": "string" } },
+    "summary": { "type": "string" },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["severity", "axis", "file", "line", "issue", "fix"],
+        "properties": {
+          "severity": { "type": "string", "enum": ["blocker", "major", "minor"] },
+          "axis": { "type": "string", "enum": ["spec", "standards", "commandments", "tests", "comments", "security", "evidence"] },
+          "file": { "type": "string" },
+          "line": { "type": "integer" },
+          "issue": { "type": "string" },
+          "fix": { "type": "string" }
+        }
+      }
+    }
+  }
+}

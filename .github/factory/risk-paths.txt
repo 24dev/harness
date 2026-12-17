@@ -1,0 +1,16 @@
+# Changes to any path matching these globs always need a human approval, whatever the reviewer's risk call.
+# One glob per line; * matches across directories.
+.github/*
+.claude/*
+scripts/factory/*
+Makefile
+docs/architecture/*
+docs/adr/*
+*migrations/*
+*.sql
+*schema.prisma
+*/auth/*
+*/consent/*
+*/infra/*
+*.tf
+*/.env*
