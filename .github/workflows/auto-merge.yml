@@ -1,28 +1,28 @@
-name: Auto Merge
+name: Factory Auto Merge
 
-# Off until the repo variable FACTORY_AUTOMERGE is set to "on" (see docs/factory/CI.md).
+# Reusable. Does nothing unless the app repo's variable FACTORY_AUTOMERGE is "on".
 # It only turns on GitHub auto-merge; branch protection still waits for every required check,
 # including factory/merge-gate, which holds risky PRs until a human approves.
 
 on:
-  workflow_run:
-    workflows: [Claude Review]
-    types: [completed]
+  workflow_call:
+    inputs:
+      max_risk:
+        description: Highest risk label that auto-merges (low or medium)
+        type: string
+        default: low
 
 jobs:
   enable:
     if: vars.FACTORY_AUTOMERGE == 'on' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    permissions:
-      contents: write
-      pull-requests: write
     steps:
       - env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           RUN_BRANCH: ${{ github.event.workflow_run.head_branch }}
-          ALLOWED_RISK: ${{ vars.FACTORY_AUTOMERGE_MAX_RISK || 'low' }}
+          ALLOWED_RISK: ${{ inputs.max_risk }}
         run: |
           set -euo pipefail
           pr=$(gh pr list -R "$REPO" --head "$RUN_BRANCH" --state open --json number --jq '.[0].number // empty')
@@ -32,7 +32,7 @@ jobs:
           case "$ALLOWED_RISK" in
             low) allowed="risk:low" ;;
             medium) allowed="risk:low risk:medium" ;;
-            *) echo "FACTORY_AUTOMERGE_MAX_RISK must be low or medium"; exit 1 ;;
+            *) echo "max_risk must be low or medium"; exit 1 ;;
           esac
           for r in $allowed; do
             case ",$labels," in *,"$r",*) gh pr merge "$pr" -R "$REPO" --auto --squash; exit 0 ;; esac

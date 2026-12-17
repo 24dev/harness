@@ -1,0 +1,31 @@
+name: Factory Merge Gate
+
+# Reusable. Recomputes factory/merge-gate when a human submits or dismisses a review.
+# App repos call it from .github/workflows/factory-gate.yml.
+
+on:
+  workflow_call:
+    inputs:
+      harness_ref:
+        type: string
+        default: main
+
+jobs:
+  gate:
+    name: gate
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          repository: 24dev/harness
+          ref: ${{ inputs.harness_ref }}
+          path: .harness
+      - name: Recompute merge gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: python3 .harness/plugins/factory/scripts/factory_ci.py gate

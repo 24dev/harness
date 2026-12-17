@@ -1,0 +1,20 @@
+name: Factory Merge Gate
+
+on:
+  pull_request_review:
+    types: [submitted, dismissed]
+
+concurrency:
+  group: factory-gate-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  factory:
+    permissions:
+      contents: read
+      pull-requests: read
+      issues: read
+      statuses: write
+    uses: 24dev/harness/.github/workflows/gate.yml@main
+    with:
+      harness_ref: main

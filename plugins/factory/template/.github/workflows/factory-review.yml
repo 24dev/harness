@@ -1,0 +1,23 @@
+name: Factory Review
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+concurrency:
+  group: factory-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  factory:
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
+      statuses: write
+      actions: read
+      id-token: write
+    uses: 24dev/harness/.github/workflows/review.yml@main
+    with:
+      harness_ref: main
+    secrets: inherit

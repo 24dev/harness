@@ -1,0 +1,85 @@
+name: Factory Review
+
+# Reusable Claude Review. App repos call it from .github/workflows/factory-review.yml.
+
+on:
+  workflow_call:
+    inputs:
+      harness_ref:
+        description: Harness tag or branch to run; keep it equal to the @ref in the caller's uses line
+        type: string
+        default: main
+      default_model:
+        type: string
+        default: sonnet
+      opus_model:
+        type: string
+        default: opus
+      opus_over_lines:
+        description: PRs larger than this, or touching risk paths, are reviewed with the Opus model
+        type: number
+        default: 400
+      max_review_rounds:
+        type: number
+        default: 5
+
+jobs:
+  review:
+    name: review
+    if: github.event.pull_request.draft == false && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      PR: ${{ github.event.pull_request.number }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      FACTORY: .harness/plugins/factory
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - uses: actions/checkout@v6
+        with:
+          repository: 24dev/harness
+          ref: ${{ inputs.harness_ref }}
+          path: .harness
+
+      - name: Mark merge gate pending
+        run: gh api "repos/$REPO/statuses/$HEAD_SHA" -f state=pending -f context=factory/merge-gate -f description="Claude Review running"
+
+      - name: Pick the review model
+        id: triage
+        env:
+          DEFAULT_MODEL: ${{ inputs.default_model }}
+          OPUS_MODEL: ${{ inputs.opus_model }}
+          OPUS_OVER_LINES: ${{ inputs.opus_over_lines }}
+        run: python3 "$FACTORY/scripts/factory_ci.py" triage
+
+      - name: Load review schema
+        id: schema
+        run: echo "json=$(jq -c . "$FACTORY/scripts/review-schema.json")" >> "$GITHUB_OUTPUT"
+
+      - name: Review
+        id: review
+        continue-on-error: true
+        uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          prompt: "/factory:review ${{ github.repository }} ${{ github.event.pull_request.number }}"
+          claude_args: |
+            --plugin-dir .harness/plugins/factory
+            --model ${{ steps.triage.outputs.model }}
+            --max-turns 80
+            --json-schema '${{ steps.schema.outputs.json }}'
+            --allowedTools "Read,Glob,Grep,Agent,mcp__github_inline_comment__create_inline_comment,Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh issue view:*),Bash(gh api:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git merge-base:*)"
+
+      - name: Publish verdict and set merge gate
+        if: always()
+        env:
+          OUTPUT: ${{ steps.review.outputs.structured_output }}
+          MAX_REVIEW_ROUNDS: ${{ inputs.max_review_rounds }}
+        run: python3 "$FACTORY/scripts/factory_ci.py" publish

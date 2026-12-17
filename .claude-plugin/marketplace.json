@@ -1,0 +1,12 @@
+{
+  "name": "harness",
+  "owner": { "name": "24dev" },
+  "description": "The 24dev software factory: an agent harness for any repo.",
+  "plugins": [
+    {
+      "name": "factory",
+      "source": "./plugins/factory",
+      "description": "Orchestrator, station agents, factory skills, vendored Matt Pocock and pstack skills, and guard hooks."
+    }
+  ]
+}
