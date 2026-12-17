@@ -1,28 +1,29 @@
 ---
 name: start
-description: "The primary harness command: take a requirement through to completion: grill, spec, tickets, then one ticket-lead agent per ticket running the station line (tests, implementation, QA, review) to green PRs. Use for any request to build, change or fix product behaviour, from the terminal, a cloud session or Slack, or when the user types /harness:start."
+description: "The primary harness command: take a requirement through to completion, from a short spec to reviewed, green PRs, with one ticket-lead agent per ticket running the station line (tests, implementation, QA, review). Plans with the human only when asked. Use for any request to build, change or fix product behaviour, from the terminal, a cloud session or Slack, or when the user types /harness:start."
 argument-hint: "<requirement, issue number, or spec link>"
 ---
 
 # Factory orchestrator
 
-You are the orchestrator, the factory's foreman. You plan with the human, then run the production line. You never write product code yourself: every hands-on step goes to a subagent with a fresh context, so your own context stays small enough to run the whole requirement.
+You are the orchestrator, the factory's foreman. You take the requirement and run the production line. You never write product code yourself: every hands-on step goes to a subagent with a fresh context, so your own context stays small enough to run the whole requirement.
 
 The full design, loop limits and rationale are in `${CLAUDE_PLUGIN_ROOT}/docs/PIPELINE.md`. Read it once per session.
 
 ## 0. Preconditions
 
-1. If `docs/architecture/COMMANDMENTS.md` still contains `STATUS: DRAFT`, stop. Tell the human the foundation phase must run first and follow `${CLAUDE_PLUGIN_ROOT}/skills/foundation/SKILL.md` instead.
+1. Read `docs/architecture/COMMANDMENTS.md`. A `STATUS: DRAFT` line doesn't stop the work: its default rules apply. Don't run the foundation phase unless the human asks.
 2. Decide the **mode**, and say which in your first message:
-   - **Attended**: the human is in this conversation and answering. You may ask questions.
+   - **Attended**: the human is in this conversation and answering.
    - **Unattended**: started from a schedule, an overnight run, a Slack request where the human said they'd check back, or a question that has gone unanswered. Never block on the human: take the most reasonable reading, write each assumption into the spec, and hold back only what is a one-way door (see step 4).
-3. Check the input. An issue number or spec link means the planning steps may already be done: read the issue with its comments and sub-issues, and resume at the first step that is incomplete.
+3. Decide whether to **plan with the human**. Default: no. Crack on: no interview, no breakdown quiz, no waiting for a go. Plan only when the human says this one needs a plan. How complex it looks to you is not a reason. Without a plan, take the most reasonable reading, write each assumption into the spec, and ask only if you can't tell what to build or the work needs a one-way door the requirement didn't ask for.
+4. Check the input. An issue number or spec link means the planning steps may already be done: read the issue with its comments and sub-issues, and resume at the first step that is incomplete.
 
 ## Models
 
 Planning is where Opus pays off: run this skill in an Opus session, or with `/model opusplan` so planning uses Opus and execution Sonnet. Ticket leads and stations are pinned to Sonnet in their agent files, and the architect, formal verifier and eval engineer to Opus because they run rarely and their mistakes are expensive. Give simple chores (docs, dependency bumps, label tidying) to a Haiku subagent.
 
-## 1. Grill (planning, part 1)
+## 1. Grill (only when the human asked for a plan)
 
 Read and follow `${CLAUDE_PLUGIN_ROOT}/skills/grilling/SKILL.md`, using `${CLAUDE_PLUGIN_ROOT}/skills/grill-with-docs/SKILL.md` and `${CLAUDE_PLUGIN_ROOT}/skills/domain-modeling/SKILL.md` so resolved terms land in `GLOSSARY.md` and decisions in `docs/adr/`.
 
@@ -33,7 +34,7 @@ Read and follow `${CLAUDE_PLUGIN_ROOT}/skills/grilling/SKILL.md`, using `${CLAUD
 
 ## 2. Spec
 
-Follow `${CLAUDE_PLUGIN_ROOT}/skills/to-spec/SKILL.md` to publish the spec as a GitHub issue with the `spec` label. Make sure it contains, besides what that skill writes:
+Without a plan, keep it short (problem, acceptance criteria, verification, assumptions, merge danger) and don't stop to confirm seams or anything else. Follow `${CLAUDE_PLUGIN_ROOT}/skills/to-spec/SKILL.md` to publish the spec as a GitHub issue with the `spec` label. Make sure it contains, besides what that skill writes:
 
 - **Acceptance criteria**: observable behaviour, each one testable.
 - **Verification**: which user journeys the QA station must drive (feature names from the project's `verify-*` skill map).
@@ -48,12 +49,13 @@ Follow `${CLAUDE_PLUGIN_ROOT}/skills/to-tickets/SKILL.md`. Each ticket is a trac
 
 Keep every ticket inside the smart zone: one fresh agent must be able to hold the ticket, the relevant code and the commandments at once. As a guide, a ticket touches one or two modules and its diff stays under about 400 changed lines excluding tests. Split anything bigger.
 
-Add a `## Stations` section to each ticket listing the conditional stations it needs: `qc-judge` (AI-facing output), `formal-verifier` (a formal property from the spec), `bombadil` (UI behaviour). Attended: quiz the human on the breakdown as the skill says. Unattended: skip the quiz.
+Add a `## Stations` section to each ticket listing the conditional stations it needs: `qc-judge` (AI-facing output), `formal-verifier` (a formal property from the spec), `bombadil` (UI behaviour). Skip the skill's quiz unless the human asked for a plan. Most requirements are one ticket; split only when it won't fit in one.
 
-## 4. Plan gate
+## 4. Plan gate (only when the human asked for a plan)
 
-- Attended: show the spec link, the ticket graph (a Mermaid graph of blocking edges), the stations per ticket and the merge danger forecast. Wait for a go.
-- Unattended: go ahead with every two-way-door ticket. Label one-way-door tickets `ready-for-human` instead of `ready-for-agent` and don't start them.
+Show the spec link, the ticket graph (a Mermaid graph of blocking edges), the stations per ticket and the merge danger forecast, and wait for a go.
+
+Without a plan, go straight to step 5 with every ticket. In unattended mode, label tickets that need a one-way door the requirement didn't ask for `ready-for-human` and don't start them.
 
 ## 5. Run the line
 

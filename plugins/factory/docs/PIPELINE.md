@@ -2,6 +2,8 @@
 
 The factory turns a requirement into merged code through fixed steps, the same way every time, whether it is started from a terminal, a cloud session, a schedule or Slack.
 
+Planning with the human (the grill, the breakdown quiz and the plan gate below) happens only when they ask for a plan. By default the orchestrator writes a short spec and starts building.
+
 ```mermaid
 flowchart TD
     R[Requirement<br/>terminal · cloud · Slack · issue] --> O{{Orchestrator<br/>factory skill}}

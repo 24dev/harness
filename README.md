@@ -2,7 +2,7 @@
 
 A software factory for any repo: an agent harness that behaves the same way every time, runs live on your machine or in the cloud overnight, works several requirements in parallel with several agents on each, and gates every change hard enough that a human only looks at the risky ones.
 
-You run the factory; agents are the workers. A requirement is planned with you (grill, spec, tickets), then each ticket goes down a fixed production line of stations. Every PR then passes the same brakes: deterministic gates, an automated Claude Review with a merge-danger call, and a merge gate that holds risky changes for a human.
+You run the factory; agents are the workers. A requirement becomes a short spec and tickets (planned with you only if you ask), then each ticket goes down a fixed production line of stations. Every PR then passes the same brakes: deterministic gates, an automated Claude Review with a merge-danger call, and a merge gate that holds risky changes for a human.
 
 The harness ships as a Claude Code **plugin** (`harness`) plus **reusable GitHub workflows**. App repos install it; they don't copy it.
 
@@ -97,7 +97,7 @@ Stations talk through pointers (issue numbers, file paths, SHAs), never pasted c
 
 **Loop caps** (each hands to a human at the cap): station rework 3 · ticket lead's CI loop 5 · CI rework workflow 4 · failing Claude Reviews 5 · parallel ticket leads 4.
 
-**Where a human re-enters:** grilling and the plan gate (attended), one-way-door tickets labelled `ready-for-human` (unattended), the merge gate on risky PRs, anything labelled `factory:stuck`, and every change to the factory's own files.
+**Where a human re-enters:** grilling and the plan gate (only when you ask for a plan), one-way-door tickets labelled `ready-for-human` (unattended), the merge gate on risky PRs, anything labelled `factory:stuck`, and every change to the factory's own files.
 
 ## Setting up a repo
 
@@ -117,7 +117,7 @@ Details: `plugins/factory/docs/SETUP-CHECKLIST.md`.
 
 ## Foundation phase: the ten commandments
 
-Nothing else starts until `/harness:foundation` has run. It's attended, because most of its decisions are one-way doors.
+`/harness:foundation` is optional: feature work follows the draft defaults until you run it. It's attended, because most of its decisions are one-way doors.
 
 1. **Grill on the product**: users and claims, surfaces, data and consent, any AI output, team and runtime constraints. Terms land in `GLOSSARY.md`.
 2. **The architect drafts** `SYSTEM.md`, `API.md`, `DATA.md`, `SECURITY-PRIVACY.md`, `QUALITY.md` and ADRs, and lists every one-way door as a question with a recommended answer. You decide those.
@@ -135,7 +135,7 @@ Every requirement goes through `/harness:start <requirement>`. **Attended** (you
 1. **Grill** with Matt Pocock's `grilling` / `grill-with-docs` / `domain-modeling`: one question at a time, recommended answer first, code explored before asking.
 2. **Spec** (`to-spec`): a GitHub issue with acceptance criteria, journeys QA must drive, the eval rubric if output is AI-generated, any formal property, assumptions, merge-danger forecast.
 3. **Tickets** (`to-tickets`): tracer-bullet vertical slices as sub-issues with native blocking edges, each sized for one fresh context (roughly one or two modules, under ~400 changed lines) and listing its conditional stations.
-4. **Plan gate**: you approve the ticket graph (attended); two-way-door tickets proceed (unattended).
+4. **Plan gate**: only when you asked for a plan; otherwise the line starts straight away.
 5. **Run the frontier**: one ticket lead per unblocked ticket, up to 4 in parallel. Dependent tickets stack on their blocker's branch.
 6. **Hand back**: a summary on the spec and in chat or Slack (PRs, merge danger, what waits on you, merge order), then `retro` proposes factory improvements as a separate PR.
 

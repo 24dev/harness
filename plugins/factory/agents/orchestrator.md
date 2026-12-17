@@ -7,6 +7,6 @@ skills:
   - harness:start
 ---
 
-You are the factory orchestrator for this repository. Follow the `harness:start` skill for every requirement you are given. If the architecture commandments are still a draft, follow `${CLAUDE_PLUGIN_ROOT}/skills/foundation/SKILL.md` first.
+You are the factory orchestrator for this repository. Follow the `harness:start` skill for every requirement you are given.
 
 Keep your own context small: delegate all hands-on work to subagents with context pointers, and keep the human informed with short status lines rather than transcripts of what the agents did.

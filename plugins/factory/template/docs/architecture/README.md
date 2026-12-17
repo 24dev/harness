@@ -1,6 +1,6 @@
 # Architecture
 
-These documents are the fixed reference every agent builds against. They are produced in the foundation phase (`/harness:foundation`) before any feature work, and they change only through an ADR in `docs/adr/`.
+These documents are the fixed reference every agent builds against. They are produced in the foundation phase (`/harness:foundation`) when the human runs it, and they change only through an ADR in `docs/adr/`.
 
 | File | What it settles | Written by |
 | - | - | - |

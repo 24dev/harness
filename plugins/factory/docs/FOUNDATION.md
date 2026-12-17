@@ -1,6 +1,6 @@
 # Foundation phase
 
-Phase 0 of every project, run once before any feature work with `/harness:foundation`. The skill holds the steps; this page says what it must leave behind.
+Optional phase 0, run with `/harness:foundation` when the human wants the architecture settled. Feature work doesn't wait for it. The skill holds the steps; this page says what it must leave behind.
 
 ## Deliverables
 

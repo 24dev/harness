@@ -23,7 +23,8 @@ label "factory:rework-in-ci" "c5def5" "CI rework workflow may fix this PR"
 label "factory" "bfd4f2" "Change to the factory itself"
 label "do-not-merge" "000000" "Never auto-merge"
 
-gh api -X PUT "repos/$REPO/branches/main/protection" --input - <<'JSON'
+protected=true
+gh api -X PUT "repos/$REPO/branches/main/protection" --input - >/dev/null <<'JSON' || protected=false
 {
   "required_status_checks": {
     "strict": true,
@@ -46,4 +47,8 @@ JSON
 
 gh api -X PATCH "repos/$REPO" -F allow_auto_merge=true -F delete_branch_on_merge=true -F allow_squash_merge=true -F allow_merge_commit=false >/dev/null
 
-echo "Done. Required checks: gates, evals, factory / review, factory/merge-gate. Human approval is enforced by factory/merge-gate for risky PRs."
+if [[ "$protected" == "true" ]]; then
+  echo "Done. Required checks: gates, evals, factory / review, factory/merge-gate. Human approval is enforced by factory/merge-gate for risky PRs."
+else
+  echo "Labels created, but $REPO has no branch protection (private repos need GitHub Pro or Team). Checks still run; nothing forces them to pass before a merge." >&2
+fi
