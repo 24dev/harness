@@ -41,7 +41,9 @@ jobs:
           python3 -m py_compile plugins/factory/scripts/factory_ci.py
       - name: Guard hook blocks what it must
         run: |
-          check() { printf '{"tool_input":{"command":"%s"}}' "$1" | CLAUDE_PROJECT_DIR=. plugins/factory/hooks/guard-bash.sh >/dev/null 2>&1; echo $?; }
+          # Outside any checkout, so the branch this workflow runs on can't change the result.
+          repo=$(mktemp -d); git init -q -b feature/x "$repo"
+          check() { printf '{"tool_input":{"command":"%s"}}' "$1" | CLAUDE_PROJECT_DIR="$repo" plugins/factory/hooks/guard-bash.sh >/dev/null 2>&1; echo $?; }
           [ "$(check 'git push --force origin x')" = 2 ]
           [ "$(check 'git push origin main')" = 2 ]
           [ "$(check 'gh pr merge 1')" = 2 ]

@@ -6,7 +6,7 @@
     }
   },
   "enabledPlugins": {
-    "factory@harness": true
+    "harness@harness": true
   },
   "permissions": {
     "allow": [

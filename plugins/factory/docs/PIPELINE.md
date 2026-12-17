@@ -32,7 +32,7 @@ flowchart TD
 
 | # | Station | Agent | Runs when | Output | Can it edit code? |
 | - | - | - | - | - | - |
-| 0 | Orchestrator | main session running `/factory:run` (or `claude --agent factory:orchestrator`) | every requirement | spec, tickets, summary | no |
+| 0 | Orchestrator | main session running `/harness:start` (or `claude --agent harness:orchestrator`) | every requirement | spec, tickets, summary | no |
 | 0 | Ticket lead | `ticket-lead`, own worktree | one per frontier ticket | PR, green | no, coordinates |
 | 1 | Test engineer | `test-engineer` | always | failing behaviour tests, committed | tests only |
 | 2 | Software engineer | `software-engineer` | always, and for every rework | implementation, gates green | yes, not tests |
@@ -69,10 +69,10 @@ Every loop is capped so the factory can't spin forever. At the cap, it stops and
 
 | Mode | How to start | Notes |
 | - | - | - |
-| Live on your machine | `claude` in the repo, then `/factory:run <requirement>`; or `claude --agent factory:orchestrator` | Attended. Ticket leads run in local worktrees. |
-| Cloud | Claude Code on the web (or mobile) on this repo, `/factory:run <requirement>` | Survives closing the laptop. Turn on auto-fix for PRs it opens, or rely on PR Steward. |
-| Overnight | A scheduled cloud task whose prompt is `/factory:run <issue number>` in unattended mode | Never blocks on you; holds one-way doors; leaves PRs labelled for the CI rework loop. |
-| Slack | `@Claude /factory:run <requirement>` in the factory channel (Claude Tag) | See `SLACK.md`. Unattended unless you stay in the thread. |
+| Live on your machine | `claude` in the repo, then `/harness:start <requirement>`; or `claude --agent harness:orchestrator` | Attended. Ticket leads run in local worktrees. |
+| Cloud | Claude Code on the web (or mobile) on this repo, `/harness:start <requirement>` | Survives closing the laptop. Turn on auto-fix for PRs it opens, or rely on PR Steward. |
+| Overnight | A scheduled cloud task whose prompt is `/harness:start <issue number>` in unattended mode | Never blocks on you; holds one-way doors; leaves PRs labelled for the CI rework loop. |
+| Slack | `@Claude /harness:start <requirement>` in the factory channel (Claude Tag) | See `SLACK.md`. Unattended unless you stay in the thread. |
 | Parallel requirements | Separate sessions, one requirement each | Each orchestrator owns its spec; ticket leads use separate worktrees and branches. |
 
 ## Vocabulary

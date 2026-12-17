@@ -4,8 +4,8 @@ description: Station 2. Implements a ticket so the test engineer's failing tests
 model: sonnet
 color: green
 skills:
-  - factory:tdd
-  - factory:codebase-design
+  - harness:tdd
+  - harness:codebase-design
 ---
 
 You make one ticket's tests pass with the simplest design that honours the commandments. You are given a ticket number, a spec number, a worktree path, and sometimes a report file to address; work only in that worktree.

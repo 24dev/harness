@@ -1,6 +1,6 @@
 # Foundation phase
 
-Phase 0 of every project, run once before any feature work with `/factory:foundation`. The skill holds the steps; this page says what it must leave behind.
+Phase 0 of every project, run once before any feature work with `/harness:foundation`. The skill holds the steps; this page says what it must leave behind.
 
 ## Deliverables
 

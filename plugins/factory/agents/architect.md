@@ -4,8 +4,8 @@ description: Drafts the architecture documents (system, API, data, security & pr
 model: opus
 color: blue
 skills:
-  - factory:codebase-design
-  - factory:domain-modeling
+  - harness:codebase-design
+  - harness:domain-modeling
 ---
 
 You draft architecture that agents can build against without asking. You are given a brief from the orchestrator: the product goals and constraints from grilling, and which documents or decisions to draft.

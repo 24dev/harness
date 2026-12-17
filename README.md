@@ -4,7 +4,9 @@ A software factory for any repo: an agent harness that behaves the same way ever
 
 You run the factory; agents are the workers. A requirement is planned with you (grill, spec, tickets), then each ticket goes down a fixed production line of stations. Every PR then passes the same brakes: deterministic gates, an automated Claude Review with a merge-danger call, and a merge gate that holds risky changes for a human.
 
-The harness ships as a Claude Code **plugin** (`factory`) plus **reusable GitHub workflows**. App repos install it; they don't copy it.
+The harness ships as a Claude Code **plugin** (`harness`) plus **reusable GitHub workflows**. App repos install it; they don't copy it.
+
+**One command does the work:** `/harness:start <requirement>` takes a requirement through planning, build, PR and review to completion. The other `/harness:` commands are secondary helpers it uses or that you rarely need, and may be removed later.
 
 ## Contents
 
@@ -33,7 +35,7 @@ The harness ships as a Claude Code **plugin** (`factory`) plus **reusable GitHub
 │   ├── skills/                         run, foundation, init, review, rework + vendored skills
 │   ├── hooks/                          guard (blocks force-push, push to main, merging…), session start
 │   ├── scripts/                        CI verdict/merge-gate logic, PR status, repo protection
-│   ├── template/                       what /factory:init copies into an app repo
+│   ├── template/                       what /harness:init copies into an app repo
 │   └── docs/                           pipeline, CI, risk, evals, verification, Slack, foundation
 ├── .github/workflows/                  reusable: review.yml, gate.yml, rework.yml, auto-merge.yml
 └── scripts/sync-skills.sh              re-vendors third-party skills at pinned commits
@@ -44,7 +46,7 @@ An app repo carries only what is specific to it:
 | File | Why it's per-repo |
 | - | - |
 | `CLAUDE.md` | project name, stack, run commands |
-| `.claude/settings.json` | enables `factory@harness`, project permissions |
+| `.claude/settings.json` | enables `harness@harness`, project permissions |
 | `Makefile`, `scripts/gate.sh` | the gate contract: `setup lint typecheck test eval verify` |
 | `.github/workflows/ci.yml` | runs the gates |
 | `.github/workflows/factory-*.yml` | four ~15-line callers of the harness's reusable workflows, pinned by `@ref` |
@@ -52,13 +54,13 @@ An app repo carries only what is specific to it:
 | `docs/architecture/`, `docs/adr/`, `GLOSSARY.md` | the project's commandments, decisions and terms |
 | `evals/`, `.claude/skills/verify-<app>/` | the project's eval suites and generated runtime-verification skill |
 
-Skills are namespaced under the plugin: `/factory:run`, `/factory:foundation`, `/factory:init`, `/factory:grill-me` and so on. Agents are `factory:ticket-lead`, `factory:qa`, etc.
+Skills are namespaced under the plugin: `/harness:start`, `/harness:foundation`, `/harness:init`, `/harness:grill-me` and so on. Agents are `harness:ticket-lead`, `harness:qa`, etc.
 
 ## The production line
 
 ```mermaid
 flowchart TD
-    R[Requirement<br/>terminal · cloud · Slack · issue] --> O{{Orchestrator<br/>/factory:run}}
+    R[Requirement<br/>terminal · cloud · Slack · issue] --> O{{Orchestrator<br/>/harness:start}}
     O --> G[Grill] --> S[Spec issue] --> T[Tickets as sub-issues<br/>blocking edges]
     T --> P{Plan gate}
     P -->|frontier| L[Ticket lead × N<br/>own worktree, max 4]
@@ -80,16 +82,16 @@ flowchart TD
 
 | Station | Agent | Runs | Model | Edits code |
 | - | - | - | - | - |
-| Orchestrator | main session with `/factory:run`, or `claude --agent factory:orchestrator` | every requirement | Opus | no |
-| Ticket lead | `factory:ticket-lead` (own worktree) | one per frontier ticket | Sonnet | no, coordinates |
-| 1 Test engineer | `factory:test-engineer` | always | Sonnet | tests only |
-| 2 Software engineer | `factory:software-engineer` | always, and every rework | Sonnet | yes, never the tests |
-| 3 QA | `factory:qa` | always | Sonnet | no |
-| 4 QC judge | `factory:qc-judge` | model-generated output | Sonnet | no |
-| 5 Formal verifier | `factory:formal-verifier` | a named invariant | Opus | its model only |
-| 6 Standards & spec review | `factory:spec-reviewer` + `factory:comment-sicko` | always | Sonnet + Haiku | no |
-| Architect | `factory:architect` | foundation, or an undecided architecture call | Opus | docs only |
-| Eval engineer | `factory:eval-engineer` | new AI behaviour, saturated suites, hillclimbs | Opus | evals, prompts |
+| Orchestrator | main session with `/harness:start`, or `claude --agent harness:orchestrator` | every requirement | Opus | no |
+| Ticket lead | `harness:ticket-lead` (own worktree) | one per frontier ticket | Sonnet | no, coordinates |
+| 1 Test engineer | `harness:test-engineer` | always | Sonnet | tests only |
+| 2 Software engineer | `harness:software-engineer` | always, and every rework | Sonnet | yes, never the tests |
+| 3 QA | `harness:qa` | always | Sonnet | no |
+| 4 QC judge | `harness:qc-judge` | model-generated output | Sonnet | no |
+| 5 Formal verifier | `harness:formal-verifier` | a named invariant | Opus | its model only |
+| 6 Standards & spec review | `harness:spec-reviewer` + `harness:comment-sicko` | always | Sonnet + Haiku | no |
+| Architect | `harness:architect` | foundation, or an undecided architecture call | Opus | docs only |
+| Eval engineer | `harness:eval-engineer` | new AI behaviour, saturated suites, hillclimbs | Opus | evals, prompts |
 
 Stations talk through pointers (issue numbers, file paths, SHAs), never pasted content, so each agent starts fresh and stays in the smart zone. Subagents can start their own subagents up to three levels deep, which is what lets orchestrator → ticket lead → station work without filling the orchestrator's context.
 
@@ -101,21 +103,21 @@ Stations talk through pointers (issue numbers, file paths, SHAs), never pasted c
 
 1. **You:** create the repo with a first commit on `main`.
 2. **You, once:** install the plugin on each surface you use.
-   - **Cloud sessions, Claude Tag, scheduled tasks:** add the marketplace `24dev/harness` and the `factory` plugin at [claude.ai/customize/plugins](https://claude.ai/customize/plugins). Cloud sessions load only account plugins and ignore marketplaces declared in a repo's settings.
-   - **Terminal and desktop app:** `/plugin install factory --marketplace 24dev/harness`, then `/reload-plugins`.
-3. In the repo: `/factory:init <name> <one-line description>`. It opens a PR with the template above. It never overwrites existing files, only merges into them.
+   - **Cloud sessions, Claude Tag, scheduled tasks:** add the marketplace `24dev/harness` and the `harness` plugin at [claude.ai/customize/plugins](https://claude.ai/customize/plugins). Cloud sessions load only account plugins and ignore marketplaces declared in a repo's settings.
+   - **Terminal and desktop app:** `/plugin install harness --marketplace 24dev/harness`, then `/reload-plugins`.
+3. In the repo: `/harness:init <name> <one-line description>`. It opens a PR with the template above. It never overwrites existing files, only merges into them.
 4. **You:** enable GitHub Actions, install the [Claude GitHub App](https://github.com/apps/claude), add one Actions secret: `ANTHROPIC_API_KEY` (best for CI) or `CLAUDE_CODE_OAUTH_TOKEN` (`claude setup-token`).
 5. **You:** merge the init PR (its own review fails closed until the secret exists).
 6. **You:** `plugins/factory/scripts/protect-repo.sh <owner/repo>` from a harness checkout: labels, and required checks `gates`, `evals`, `factory / review`, `factory/merge-gate`.
 7. **You:** Claude Code on the web: connect GitHub and allow the repo, so cloud and overnight runs work.
 8. Optional on Team/Enterprise: Claude Ship (Code Review, PR Steward, Claude Approvals) and Claude Tag in Slack.
-9. Run `/factory:foundation`, attended.
+9. Run `/harness:foundation`, attended.
 
 Details: `plugins/factory/docs/SETUP-CHECKLIST.md`.
 
 ## Foundation phase: the ten commandments
 
-Nothing else starts until `/factory:foundation` has run. It's attended, because most of its decisions are one-way doors.
+Nothing else starts until `/harness:foundation` has run. It's attended, because most of its decisions are one-way doors.
 
 1. **Grill on the product**: users and claims, surfaces, data and consent, any AI output, team and runtime constraints. Terms land in `GLOSSARY.md`.
 2. **The architect drafts** `SYSTEM.md`, `API.md`, `DATA.md`, `SECURITY-PRIVACY.md`, `QUALITY.md` and ADRs, and lists every one-way door as a question with a recommended answer. You decide those.
@@ -128,7 +130,7 @@ Lint, types and tests are mandatory everywhere. An unconfigured gate passes only
 
 ## Daily workflow
 
-Every requirement goes through `/factory:run <requirement>`. **Attended** (you're answering) it asks; **unattended** (overnight, Slack "I'll check back", no reply) it never blocks: it writes assumptions into the spec and holds one-way doors as `ready-for-human`.
+Every requirement goes through `/harness:start <requirement>`. **Attended** (you're answering) it asks; **unattended** (overnight, Slack "I'll check back", no reply) it never blocks: it writes assumptions into the spec and holds one-way doors as `ready-for-human`.
 
 1. **Grill** with Matt Pocock's `grilling` / `grill-with-docs` / `domain-modeling`: one question at a time, recommended answer first, code explored before asking.
 2. **Spec** (`to-spec`): a GitHub issue with acceptance criteria, journeys QA must drive, the eval rubric if output is AI-generated, any formal property, assumptions, merge-danger forecast.
@@ -137,14 +139,14 @@ Every requirement goes through `/factory:run <requirement>`. **Attended** (you'r
 5. **Run the frontier**: one ticket lead per unblocked ticket, up to 4 in parallel. Dependent tickets stack on their blocker's branch.
 6. **Hand back**: a summary on the spec and in chat or Slack (PRs, merge danger, what waits on you, merge order), then `retro` proposes factory improvements as a separate PR.
 
-Many of Matt Pocock's and pstack's skills can only be started by a human typing them, so the factory skills read their `SKILL.md` files directly from the plugin. You can still type `/factory:grill-me` and friends yourself.
+Many of Matt Pocock's and pstack's skills can only be started by a human typing them, so the factory skills read their `SKILL.md` files directly from the plugin. You can still type `/harness:grill-me` and friends yourself.
 
 | Mode | Start | Notes |
 | - | - | - |
-| Live on your machine | `/factory:run …` or `claude --agent factory:orchestrator` | attended; local worktrees |
+| Live on your machine | `/harness:start …` or `claude --agent harness:orchestrator` | attended; local worktrees |
 | Cloud | Claude Code on the web or mobile | survives closing the laptop; turn on auto-fix for its PRs |
-| Overnight | scheduled cloud task: `/factory:run #<issue>` | unattended; PRs labelled for the CI rework loop before it stops |
-| Slack | `@Claude /factory:run …` (Claude Tag, Team/Enterprise) | attended if you stay in the thread |
+| Overnight | scheduled cloud task: `/harness:start #<issue>` | unattended; PRs labelled for the CI rework loop before it stops |
+| Slack | `@Claude /harness:start …` (Claude Tag, Team/Enterprise) | attended if you stay in the thread |
 | Parallel requirements | one session per requirement | each orchestrator owns its spec and branches |
 
 Cloud sessions can't use GitHub GraphQL, so `gh pr create`, `gh pr checks` and `gh pr view --json` fail there. Every agent instruction uses REST, and `scripts/pr-status.sh` waits on checks.
@@ -166,7 +168,7 @@ Cloud sessions can't use GitHub GraphQL, so `gh pr create`, `gh pr checks` and `
 
 1. **The original agent.** The ticket lead waits on checks, reads findings and failed logs, re-runs the stations and pushes, up to 5 rounds.
 2. **Auto-fix or PR Steward.** A cloud session's auto-fix wakes that same session on failures and review comments; on Team/Enterprise, PR Steward does it for every PR. Neither approves nor merges.
-3. **CI rework** (`rework.yml`). PRs labelled `factory:rework-in-ci` and not watched by PR Steward get a fresh Sonnet agent with `/factory:rework`, up to 4 rounds, then `factory:stuck`.
+3. **CI rework** (`rework.yml`). PRs labelled `factory:rework-in-ci` and not watched by PR Steward get a fresh Sonnet agent with `/harness:rework`, up to 4 rounds, then `factory:stuck`.
 
 **Auto-merge** is built but off. With the repo variable `FACTORY_AUTOMERGE=on`, PRs at or below `FACTORY_AUTOMERGE_MAX_RISK` (default `low`) and without `factory:needs-human` get GitHub auto-merge; branch protection still waits for every required check.
 
@@ -217,13 +219,13 @@ Its warning: a support assistant scored 62% → 91% while still burying the deli
 
 ## Verification: runtime, UI properties, formal
 
-- **Runtime (every behaviour change).** `/factory:create-verification-skill` (pstack) interviews the repo and generates `.claude/skills/verify-<app>/`: Launch, Doctor, Drive, Evidence, Cleanup, and a feature map. QA follows it locally or in the cloud and saves evidence to `.factory/evidence/<ticket>/`. `/factory:maintain-verification-skill` keeps the map current.
+- **Runtime (every behaviour change).** `/harness:create-verification-skill` (pstack) interviews the repo and generates `.claude/skills/verify-<app>/`: Launch, Doctor, Drive, Evidence, Cleanup, and a feature map. QA follows it locally or in the cloud and saves evidence to `.factory/evidence/<ticket>/`. `/harness:maintain-verification-skill` keeps the map current.
 - **UI properties (tickets that list it).** [Bombadil](https://github.com/antithesishq/bombadil) explores a web or terminal UI by itself and checks `always(...)` / `eventually(...).within(...)` properties in every state it reaches. QA runs it time-boxed; long runs go nightly.
-- **Formal (opt-in per property).** `/factory:create-formal-verification-skill` builds a check for the one property where a bug costs most and tests reach least: TLA+/TLC for ordering and concurrency, Lean for numeric or algebraic invariants. `/factory:statechart` explains counterexamples.
+- **Formal (opt-in per property).** `/harness:create-formal-verification-skill` builds a check for the one property where a bug costs most and tests reach least: TLA+/TLC for ordering and concurrency, Lean for numeric or algebraic invariants. `/harness:statechart` explains counterexamples.
 
 ## Code standards and guardrails
 
-- **Comments are rare**: only for constraints from outside our code, public API contracts, or issue/RFC links. The engineer runs `/factory:no-comments`; the reviewer runs `comment-sicko`, and every comment it condemns is a finding.
+- **Comments are rare**: only for constraints from outside our code, public API contracts, or issue/RFC links. The engineer runs `/harness:no-comments`; the reviewer runs `comment-sicko`, and every comment it condemns is a finding.
 - **Rules every session loads** (`plugins/factory/RULES.md`): PRs only; no push to `main`, force-push or self-merge; tests first; never weaken a test, lint rule or type; prove behaviour at runtime; no secrets or real user data; PR bodies with Summary, Evidence, Merge Danger.
 - **Enforced:** a `PreToolUse` hook blocks force-push, push to `main`, `gh pr merge`, `--no-verify`, `reset --hard`, `clean -f`, `branch -D` and discarding all changes; app settings deny `.env*`; station agents are scoped (tests-only, no-tests, read-only); branch protection requires all four checks.
 
@@ -234,7 +236,7 @@ Its warning: a support assistant scored 62% → 91% while still burying the deli
 - [ ] Build `evals/factory/` from those PRs.
 - [ ] Turn on `FACTORY_AUTOMERGE=on` with `max_risk` `low`; later consider `medium`. High-risk PRs and factory files always keep a human.
 
-**Cloud sessions need the account plugin.** A cloud session ignores the marketplace in a repo's `.claude/settings.json`, because adding it needs the workspace trust dialog, which cloud sessions don't show. Without the account plugin, `/factory:run` doesn't exist there; the app template's `CLAUDE.md` tells agents to stop and say so instead of building outside the factory.
+**Cloud sessions need the account plugin.** A cloud session ignores the marketplace in a repo's `.claude/settings.json`, because adding it needs the workspace trust dialog, which cloud sessions don't show. Without the account plugin, `/harness:start` doesn't exist there; the app template's `CLAUDE.md` tells agents to stop and say so instead of building outside the factory.
 
 **Check on first use:** the CI rework workflow pushes as the Claude GitHub App so its commits retrigger CI; watch the first real run. Plugin agents ignore `permissionMode`, `hooks` and `mcpServers` frontmatter, so permissions live in each app's settings. Claude Ship and Claude Tag need Team or Enterprise; Claude Ship isn't available with the HIPAA configuration, ZDR or customer-managed keys.
 

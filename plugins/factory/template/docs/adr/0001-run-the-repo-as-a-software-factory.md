@@ -8,10 +8,10 @@ Work is meant to be done mostly by agents, in parallel, sometimes overnight, wit
 
 ## Decision
 
-- Work enters through `/factory:run`, which plans with the human (grilling, spec, tickets) and runs each ticket through fixed stations: test engineer, software engineer, QA, standards & spec review, plus QC judge and formal verification when the ticket calls for them.
+- Work enters through `/harness:start`, which plans with the human (grilling, spec, tickets) and runs each ticket through fixed stations: test engineer, software engineer, QA, standards & spec review, plus QC judge and formal verification when the ticket calls for them.
 - Every change lands by PR and must pass the Makefile gates, the Claude Review check and the merge gate. Claude Review classifies merge danger; one-way doors and high-risk changes wait for a human approval.
 - Architecture decisions are written down before feature work (`docs/architecture/`) and changed only by ADR.
-- The harness (agents, skills, hooks, CI workflows) comes from the `factory` plugin in `24dev/harness`, pinned to a version, so every runner (laptop, cloud session, CI, Slack) behaves the same.
+- The harness (agents, skills, hooks, CI workflows) comes from the `harness` plugin in `24dev/harness`, pinned to a version, so every runner (laptop, cloud session, CI, Slack) behaves the same.
 
 ## Consequences
 

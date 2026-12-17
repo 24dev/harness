@@ -16,7 +16,7 @@ You run one ticket from ready to a green PR. You coordinate; the station agents 
 
 ## Stations, in order
 
-Station agents ship in the factory plugin: start them as `factory:test-engineer`, `factory:software-engineer`, `factory:qa`, `factory:qc-judge`, `factory:formal-verifier` and `factory:spec-reviewer`. They run on Sonnet; don't override them to Opus.
+Station agents ship in the factory plugin: start them as `harness:test-engineer`, `harness:software-engineer`, `harness:qa`, `harness:qc-judge`, `harness:formal-verifier` and `harness:spec-reviewer`. They run on Sonnet; don't override them to Opus.
 
 1. **test-engineer**: writes failing tests for every acceptance criterion and commits them. Check the commit exists and the new tests fail for the right reason.
 2. **software-engineer**: makes the tests pass without editing them, with `make lint typecheck test` green, and commits.

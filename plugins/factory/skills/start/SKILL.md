@@ -1,6 +1,6 @@
 ---
-name: run
-description: "Orchestrate a requirement through the software factory: grill, spec, tickets, then one ticket-lead agent per ticket running the station line (tests, implementation, QA, review) to green PRs. Use for any request to build, change or fix product behaviour, from the terminal, a cloud session or Slack, or when the user types /factory."
+name: start
+description: "The primary harness command: take a requirement through to completion: grill, spec, tickets, then one ticket-lead agent per ticket running the station line (tests, implementation, QA, review) to green PRs. Use for any request to build, change or fix product behaviour, from the terminal, a cloud session or Slack, or when the user types /harness:start."
 argument-hint: "<requirement, issue number, or spec link>"
 ---
 
@@ -59,7 +59,7 @@ Add a `## Stations` section to each ticket listing the conditional stations it n
 
 Work the **frontier**: open tickets labelled `ready-for-agent` whose blockers are all closed. A blocker that has an open, green PR also counts as done for stacking purposes: the dependent ticket branches from the blocker's branch and its PR targets that branch.
 
-For each frontier ticket, start one `factory:ticket-lead` subagent in the background. Run at most 4 at once unless the human set another limit. Give it context pointers only, never pasted content:
+For each frontier ticket, start one `harness:ticket-lead` subagent in the background. Run at most 4 at once unless the human set another limit. Give it context pointers only, never pasted content:
 
 ```
 Ticket: #<n>   Spec: #<spec>   Base branch: <main or blocker branch>
