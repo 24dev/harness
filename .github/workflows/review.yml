@@ -83,9 +83,13 @@ jobs:
         with:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-          prompt: "/factory:review ${{ github.repository }} ${{ github.event.pull_request.number }}"
+          # The action doesn't load plugins from --plugin-dir, so the skill is read from the pinned harness checkout.
+          prompt: |
+            Review pull request #${{ github.event.pull_request.number }} in ${{ github.repository }}.
+            Read .harness/plugins/factory/skills/review/SKILL.md and follow it exactly. Wherever it or any file it points to says ${CLAUDE_PLUGIN_ROOT}, use .harness/plugins/factory.
+            The .harness directory is the factory's own checkout, not part of this repository or its diff; never review it.
+            Finish by returning the structured output the JSON schema asks for.
           claude_args: |
-            --plugin-dir .harness/plugins/factory
             --model ${{ steps.triage.outputs.model }}
             --max-turns 80
             --json-schema '${{ steps.schema.outputs.json }}'
