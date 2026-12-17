@@ -1,0 +1,48 @@
+name: Validate
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - name: Manifests, workflows and templates parse
+        run: |
+          python3 - <<'EOF'
+          import glob, json, re, sys, yaml
+          bad = []
+          for f in [".claude-plugin/marketplace.json", "plugins/factory/.claude-plugin/plugin.json",
+                    "plugins/factory/hooks/hooks.json", "plugins/factory/scripts/review-schema.json",
+                    "plugins/factory/template/.claude/settings.json"]:
+              json.load(open(f))
+          for f in glob.glob(".github/workflows/*.yml") + glob.glob("plugins/factory/template/.github/workflows/*.yml"):
+              yaml.safe_load(open(f))
+          for f in glob.glob("plugins/factory/agents/*.md") + glob.glob("plugins/factory/skills/*/SKILL.md"):
+              m = re.match(r"^---\n(.*?)\n---\n", open(f).read(), re.S)
+              fm = yaml.safe_load(m.group(1)) if m else None
+              if not fm or not fm.get("name") or not fm.get("description"):
+                  bad.append(f)
+          if bad:
+              sys.exit("missing name/description frontmatter: " + ", ".join(bad))
+          print("ok")
+          EOF
+      - name: Shell and Python syntax
+        run: |
+          for f in plugins/factory/hooks/*.sh plugins/factory/scripts/*.sh plugins/factory/template/scripts/*.sh plugins/factory/template/.github/factory/*.sh scripts/*.sh; do bash -n "$f"; done
+          python3 -m py_compile plugins/factory/scripts/factory_ci.py
+      - name: Guard hook blocks what it must
+        run: |
+          check() { printf '{"tool_input":{"command":"%s"}}' "$1" | CLAUDE_PROJECT_DIR=. plugins/factory/hooks/guard-bash.sh >/dev/null 2>&1; echo $?; }
+          [ "$(check 'git push --force origin x')" = 2 ]
+          [ "$(check 'git push origin main')" = 2 ]
+          [ "$(check 'gh pr merge 1')" = 2 ]
+          [ "$(check 'git push -u origin feature/x')" = 0 ]

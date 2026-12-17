@@ -1,0 +1,19 @@
+name: Factory Rework
+
+on:
+  workflow_run:
+    workflows: [CI, Factory Review]
+    types: [completed]
+
+jobs:
+  factory:
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      actions: read
+      id-token: write
+    uses: 24dev/harness/.github/workflows/rework.yml@main
+    with:
+      harness_ref: main
+    secrets: inherit

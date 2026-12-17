@@ -1,0 +1,95 @@
+name: Factory Rework
+
+# Reusable fallback rework loop for PRs no live agent owns. Opt in per PR with the factory:rework-in-ci label;
+# ticket leads add it when their session ends. PRs watched by PR Steward are left to it.
+# App repos call it from .github/workflows/factory-rework.yml on workflow_run.
+
+on:
+  workflow_call:
+    inputs:
+      harness_ref:
+        type: string
+        default: main
+      model:
+        type: string
+        default: sonnet
+      max_rounds:
+        type: number
+        default: 4
+
+jobs:
+  decide:
+    if: github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.event == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      pr: ${{ steps.decide.outputs.pr }}
+      branch: ${{ steps.decide.outputs.branch }}
+      round: ${{ steps.decide.outputs.round }}
+      go: ${{ steps.decide.outputs.go }}
+    steps:
+      - id: decide
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          RUN_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          MAX_ROUNDS: ${{ inputs.max_rounds }}
+        run: |
+          set -euo pipefail
+          pr=$(gh pr list -R "$REPO" --head "$RUN_BRANCH" --state open --json number --jq '.[0].number // empty')
+          if [ -z "$pr" ]; then echo "go=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+          read -r head labels < <(gh pr view "$pr" -R "$REPO" --json headRefOid,labels --jq '[.headRefOid, ([.labels[].name] | join(","))] | @tsv')
+          if [ "$head" != "$RUN_HEAD_SHA" ]; then echo "Stale run for an older commit."; echo "go=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+          case ",$labels," in
+            *,factory:rework-in-ci,*) ;;
+            *) echo "PR not opted in to CI rework."; echo "go=false" >> "$GITHUB_OUTPUT"; exit 0 ;;
+          esac
+          case ",$labels," in
+            *,claude-pr-steward-watching,*|*,factory:stuck,*|*,factory:needs-human,*)
+              echo "Owned by PR Steward or waiting on a human."; echo "go=false" >> "$GITHUB_OUTPUT"; exit 0 ;;
+          esac
+          done_rounds=$(gh api --paginate "repos/$REPO/pulls/$pr/commits" --jq '[.[] | select(.commit.message | test("(?m)^Factory-Rework: "))] | length' | awk '{s+=$1} END {print s+0}')
+          if [ "$done_rounds" -ge "$MAX_ROUNDS" ]; then
+            gh pr edit "$pr" -R "$REPO" --add-label factory:stuck --add-label factory:needs-human
+            gh pr comment "$pr" -R "$REPO" --body "Automated rework has run $done_rounds rounds without going green. Stopping; a human needs to look."
+            echo "go=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          { echo "pr=$pr"; echo "branch=$RUN_BRANCH"; echo "round=$((done_rounds + 1))"; echo "go=true"; } >> "$GITHUB_OUTPUT"
+
+  rework:
+    needs: decide
+    if: needs.decide.outputs.go == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    concurrency:
+      group: factory-rework-${{ needs.decide.outputs.pr }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ needs.decide.outputs.branch }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/checkout@v6
+        with:
+          repository: 24dev/harness
+          ref: ${{ inputs.harness_ref }}
+          path: .harness
+
+      - name: Set up toolchain
+        run: if [ -x .github/factory/setup-toolchain.sh ]; then .github/factory/setup-toolchain.sh; fi
+
+      - uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          additional_permissions: |
+            actions: read
+          prompt: "/factory:rework ${{ needs.decide.outputs.pr }} ${{ github.event.workflow_run.id }} (this is rework round ${{ needs.decide.outputs.round }})"
+          claude_args: |
+            --plugin-dir .harness/plugins/factory
+            --model ${{ inputs.model }}
+            --max-turns 120
+            --allowedTools "Read,Glob,Grep,Edit,Write,Agent,Bash(make:*),Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git add:*),Bash(git commit:*),Bash(git push:*),Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr comment:*),Bash(gh pr edit:*),Bash(gh issue view:*),Bash(gh run view:*),Bash(gh api:*)"
