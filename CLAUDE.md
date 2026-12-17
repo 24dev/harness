@@ -1,6 +1,6 @@
 # Harness
 
-This repo is the software factory harness: a Claude Code plugin marketplace (`.claude-plugin/marketplace.json`) with one plugin, `plugins/factory`, plus reusable GitHub workflows in `.github/workflows/`. App repos install the plugin and call the workflows; nothing here is copied into them except `plugins/factory/template/`, via `/factory:init`. The design is in `README.md`.
+This repo is the software factory harness: a Claude Code plugin marketplace (`.claude-plugin/marketplace.json`) with one plugin, `plugins/factory`, plus reusable GitHub workflows in `.github/workflows/`. App repos install the plugin and call the workflows; nothing here is copied into them except `plugins/factory/template/`, via `/harness:init`. The design is in `README.md`.
 
 ## Working here
 

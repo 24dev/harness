@@ -11,8 +11,6 @@ if [[ "${CLAUDE_CODE_REMOTE:-}" == "true" ]] && grep -q '^setup:' Makefile 2>/de
   make setup >/tmp/factory-setup.log 2>&1 || echo "make setup failed; see /tmp/factory-setup.log before running gates."
 fi
 if [[ ! -f docs/architecture/COMMANDMENTS.md ]]; then
-  echo "Factory note: this repo has no factory scaffolding yet. Run /factory:init."
-elif grep -q 'STATUS: DRAFT' docs/architecture/COMMANDMENTS.md; then
-  echo "Factory note: the architecture commandments are still a draft. Run /factory:foundation before any feature work."
+  echo "Factory note: this repo has no factory scaffolding yet. Run /harness:init."
 fi
 exit 0

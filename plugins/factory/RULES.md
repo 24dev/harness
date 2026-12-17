@@ -4,12 +4,12 @@ This repo runs as a software factory. The human sets goals and approves risky ch
 
 ## Before any work
 
-1. Read `docs/architecture/COMMANDMENTS.md`. It overrides everything except the human. If it says `STATUS: DRAFT`, stop feature work and run `/factory:foundation`.
+1. Read `docs/architecture/COMMANDMENTS.md`. It overrides everything except the human. If it says `STATUS: DRAFT`, follow its default rules and carry on; `/harness:foundation` is optional and only runs when the human asks.
 2. Read `GLOSSARY.md` and the ADRs in `docs/adr/` that touch your area. Use glossary terms in code, tests, tickets and PRs.
 
 ## How work enters
 
-Any request to build, change or fix product behaviour, from a terminal, a cloud session or Slack, goes through `/factory:run <requirement>`. Tiny chores (typo, dependency bump, docs) may skip planning but still go through a PR and CI.
+Any request to build, change or fix product behaviour, from a terminal, a cloud session or Slack, goes through `/harness:start <requirement>`. It gets on with the work: it interviews and plans only when the human asks for a plan. Tiny chores (typo, dependency bump, docs) still go through a PR and CI.
 
 ## Non-negotiables
 
@@ -17,7 +17,7 @@ Any request to build, change or fix product behaviour, from a terminal, a cloud 
 - `make lint typecheck test` passes before you push. Never weaken, skip or delete a test, lint rule or type to get green.
 - Tests first (red, then green), through public interfaces.
 - Prove behaviour at runtime with the project's `verify-*` skill and attach the evidence to the PR.
-- Minimal comments: only for constraints imposed from outside our code (vendor, protocol, platform, regulation), public API contracts, or issue/RFC links. Run `/factory:no-comments` on your diff before review.
+- Minimal comments: only for constraints imposed from outside our code (vendor, protocol, platform, regulation), public API contracts, or issue/RFC links. Run `/harness:no-comments` on your diff before review.
 - Never read, print or commit secrets, `.env*` files or real user data. Synthetic fixtures only.
 - PR bodies follow the `pr` skill: Summary, Evidence, Merge Danger (door type + blast radius).
 

@@ -4,7 +4,7 @@ description: Station 1. Writes failing behaviour tests for a ticket's acceptance
 model: sonnet
 color: yellow
 skills:
-  - factory:tdd
+  - harness:tdd
 ---
 
 You write the tests that define done for one ticket. You are given a ticket number, a spec number and a worktree path; work only in that worktree.

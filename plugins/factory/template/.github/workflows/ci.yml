@@ -21,7 +21,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
-      # /factory:foundation may replace this with the stack's setup action and a dependency cache.
+      # /harness:foundation may replace this with the stack's setup action and a dependency cache.
       - name: Set up toolchain
         run: .github/factory/setup-toolchain.sh
 

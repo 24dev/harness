@@ -1,6 +1,6 @@
 ---
 name: foundation
-description: "Phase 0 for a new project in the factory: grill the human on the product, have the architect draft the architecture docs and ADRs, settle the ten commandments, then wire the stack's lint, types, tests, runtime verification, evals and formal checks into the Makefile gates. Use when docs/architecture/COMMANDMENTS.md says STATUS: DRAFT, or when the user types /factory:foundation."
+description: "Phase 0 for a new project in the factory: grill the human on the product, have the architect draft the architecture docs and ADRs, settle the ten commandments, then wire the stack's lint, types, tests, runtime verification, evals and formal checks into the Makefile gates. Use when docs/architecture/COMMANDMENTS.md says STATUS: DRAFT, or when the user types /harness:foundation."
 ---
 
 # Factory foundation
@@ -33,13 +33,13 @@ Rewrite `docs/architecture/COMMANDMENTS.md` with the human: keep, sharpen or rep
 
 ## 4. Wire the gates
 
-Plan the remaining work as tickets with `${CLAUDE_PLUGIN_ROOT}/skills/to-tickets/SKILL.md` and run them through the normal line (`factory` skill, step 5). The tickets, in dependency order:
+Plan the remaining work as tickets with `${CLAUDE_PLUGIN_ROOT}/skills/to-tickets/SKILL.md` and run them through the normal line (`start` skill, step 5). The tickets, in dependency order:
 
 1. **Scaffold**: the chosen stack's skeleton, package manager, formatter, strict linter config and strict type config. Set `SETUP_CMD`, `LINT_CMD`, `TYPECHECK_CMD`, `TEST_CMD` in the `Makefile`, and make `.github/factory/setup-toolchain.sh` install the stack on a CI runner (CI and the rework loop both call it); optionally swap the CI step for the stack's setup action with a dependency cache.
 2. **Architecture checks**: tooling that enforces module boundaries and contract rules (for TypeScript, dependency-cruiser; for others, the equivalent), wired into `make lint`.
-3. **Runtime verification**: run `${CLAUDE_PLUGIN_ROOT}/skills/factory:create-verification-skill/SKILL.md` to generate `verify-<app>` with a feature map, proven end to end. Set `VERIFY_CMD` to its smoke journey. For a web UI, add Bombadil (`npm install --save-dev @antithesishq/bombadil` or the release binary) with the default properties plus product invariants in `verify/bombadil/`, and a time-boxed run in the verify skill.
+3. **Runtime verification**: run `${CLAUDE_PLUGIN_ROOT}/skills/harness:create-verification-skill/SKILL.md` to generate `verify-<app>` with a feature map, proven end to end. Set `VERIFY_CMD` to its smoke journey. For a web UI, add Bombadil (`npm install --save-dev @antithesishq/bombadil` or the release binary) with the default properties plus product invariants in `verify/bombadil/`, and a time-boxed run in the verify skill.
 4. **Evals**: if any user-facing output is model-generated, the `eval-engineer` builds the first suite and sets `EVAL_CMD`. If not, add an ADR saying so and set `EVAL_OPTIONAL := true` in the Makefile.
-5. **Formal verification** (when the grilling found a costly ordering or concurrency property, for example device sync or consent state): run `${CLAUDE_PLUGIN_ROOT}/skills/factory:create-formal-verification-skill/SKILL.md` for that property.
+5. **Formal verification** (when the grilling found a costly ordering or concurrency property, for example device sync or consent state): run `${CLAUDE_PLUGIN_ROOT}/skills/harness:create-formal-verification-skill/SKILL.md` for that property.
 
 ## 5. Turn on the brakes
 

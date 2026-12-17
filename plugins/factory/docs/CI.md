@@ -6,7 +6,7 @@
 | - | - | - | - |
 | `gates` | the app's `ci.yml` | `make setup lint typecheck test` | yes |
 | `evals` | the app's `ci.yml` | `make eval`: the regression split of every eval suite, compared to its baseline | yes |
-| `factory / review` | `factory-review.yml` → harness `review.yml` | Claude Review: the `factory:review` skill reviews the PR cold against spec, commandments and standards, returns a structured verdict, posts inline findings and a sticky summary, and fails on any blocker or major finding | yes |
+| `factory / review` | `factory-review.yml` → harness `review.yml` | Claude Review: the `harness:review` skill reviews the PR cold against spec, commandments and standards, returns a structured verdict, posts inline findings and a sticky summary, and fails on any blocker or major finding | yes |
 | `factory/merge-gate` | set by the review, recomputed by `factory-gate.yml` → harness `gate.yml` | Passes for a passing review of the head commit, unless the change is risky, in which case it waits for a human approval on that commit | yes |
 
 All four are required by branch protection (`plugins/factory/scripts/protect-repo.sh <owner/repo>` (from a harness checkout)). No human review is required by GitHub itself; the merge gate decides when one is needed.

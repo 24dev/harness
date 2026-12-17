@@ -2,7 +2,7 @@
 
 STATUS: DRAFT
 
-Every agent reads this file before touching code, and the Claude Review check fails any PR that breaks it. It is written once, in the foundation phase (`/factory:foundation`), after the human has been grilled on the product, and changes only through an ADR that the human approves.
+Every agent reads this file before touching code, and the Claude Review check fails any PR that breaks it. It is written once, in the foundation phase (`/harness:foundation`), after the human has been grilled on the product, and changes only through an ADR that the human approves.
 
 Each commandment is one rule an agent can check against a diff, followed by the reason. Rules that tooling enforces (lint, types, dependency-cruiser, schema checks) say which tool enforces them, so reviewers don't duplicate the tool.
 

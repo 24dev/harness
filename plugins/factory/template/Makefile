@@ -1,5 +1,5 @@
 # The gate contract. CI, hooks and every agent run these targets and nothing else.
-# The foundation phase (/factory:foundation) fills in the *_CMD variables for the chosen stack.
+# The foundation phase (/harness:foundation) fills in the *_CMD variables for the chosen stack.
 # An empty command passes only while the repo has no application code; after that it fails CI.
 
 SETUP_CMD ?=
