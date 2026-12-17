@@ -48,3 +48,16 @@ jobs:
           [ "$(check 'git push origin main')" = 2 ]
           [ "$(check 'gh pr merge 1')" = 2 ]
           [ "$(check 'git push -u origin feature/x')" = 0 ]
+          # A ticket lead pushes its own branch from a worktree while the project directory is on main.
+          main=$(mktemp -d); git init -q -b main "$main"
+          git -C "$main" -c user.name=t -c user.email=t@t commit -q --allow-empty -m init
+          tree="$main/tree"; git -C "$main" worktree add -q -b feature/y "$tree"
+          from() { printf '{"cwd":"%s","tool_input":{"command":"%s"}}' "$1" "$2" | CLAUDE_PROJECT_DIR="$main" plugins/factory/hooks/guard-bash.sh >/dev/null 2>&1; echo $?; }
+          [ "$(from "$tree" 'git push -u origin feature/y')" = 0 ]
+          [ "$(from "$main" "cd $tree && git push -u origin feature/y")" = 0 ]
+          [ "$(from "$main" "git -C $tree push -u origin feature/y")" = 0 ]
+          [ "$(from "$main" 'git push')" = 2 ]
+          [ "$(from "$tree" "cd $main && git push")" = 2 ]
+          [ "$(from "$tree" "git -C $main push")" = 2 ]
+          [ "$(from "$tree" "git -C $tree push --force")" = 2 ]
+          [ "$(from "$tree" 'git push origin main')" = 2 ]
