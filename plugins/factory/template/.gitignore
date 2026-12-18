@@ -13,3 +13,6 @@ coverage/
 !.factory/evidence/**/
 !.factory/evidence/**/*.md
 .factory/tmp/
+
+# Agent worktrees
+.claude/worktrees/
