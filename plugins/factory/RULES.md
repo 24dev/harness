@@ -13,7 +13,7 @@ Any request to build, change or fix product behaviour, from a terminal, a cloud 
 
 ## Non-negotiables
 
-- Every change lands by pull request. Never push to `main`, force-push, or merge a PR yourself.
+- Every change lands by pull request. Never push to `main`, force-push, or merge a PR yourself: the Factory Auto Merge workflow merges low-risk PRs once every check is green.
 - `make lint typecheck test` passes before you push. Never weaken, skip or delete a test, lint rule or type to get green.
 - Tests first (red, then green), through public interfaces.
 - Prove behaviour at runtime with the project's `verify-*` skill and attach the evidence to the PR.
