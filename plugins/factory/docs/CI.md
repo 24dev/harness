@@ -38,15 +38,18 @@ Ticket leads add `factory:rework-in-ci` when they hit their cap or their session
 
 The rework workflow pushes as the Claude GitHub App, so its commits trigger CI again (pushes made with the default `GITHUB_TOKEN` wouldn't). Check the first real rework run end to end: if its push doesn't trigger CI, give the action a GitHub App token instead.
 
-## Auto-merge (off for now)
+## Auto-merge (on by default)
 
-`factory-automerge.yml` enables GitHub auto-merge on a PR after a passing Claude Review when:
+`factory-automerge.yml` runs when CI or Claude Review finishes. It merges the PR, with `merge_method` (squash by default), only when all of these hold on the PR's latest commit:
 
-- the repo variable `FACTORY_AUTOMERGE` is `on`,
-- the PR is labelled at or below `FACTORY_AUTOMERGE_MAX_RISK` (`low` by default),
-- and it isn't labelled `factory:needs-human`, `factory:stuck` or `do-not-merge`.
+- every required check is green: `gates`, `evals`, `factory / review` and `factory/merge-gate` (the `required_checks` input),
+- the PR carries a risk label at or below `FACTORY_AUTOMERGE_MAX_RISK` (`low` by default),
+- it isn't labelled `factory:needs-human`, `factory:stuck` or `do-not-merge`,
+- it targets the default branch (stacked PRs wait for a human), is open, not a draft, and has no merge conflict.
 
-Branch protection still has the final say, so a PR only merges once every required check, including the merge gate, is green. Turn it on when the review has earned it: run a few weeks with it off, compare Claude Review's risk calls against your own on the PRs you merged, and tighten `risk-paths.txt` and `RISK.md` until they agree.
+It checks these itself instead of using GitHub's auto-merge, so it works on repos without branch protection (private repos on a free plan). Anything that fails a condition is left for a human, and the run log says which. A risky PR waits for a human approval on the latest commit; a PR opened under the same account can't approve it, so merge those by hand or use `do-not-merge` to hold one back.
+
+Limits: a merge made with the default `GITHUB_TOKEN` doesn't trigger workflows on `main`, so CI doesn't run on the merge commit. Set `FACTORY_AUTOMERGE` to `off` to stop auto-merge. `scripts/test_factory_ci.py` holds the cases that must never merge and runs in `validate.yml`.
 
 ## Models and cost
 
@@ -58,7 +61,7 @@ Claude Review runs on Sonnet. A triage step switches it to Opus only when the PR
 | - | - | - |
 | `FACTORY_MAX_REVIEW_ROUNDS` | 5 | failing reviews before `factory:stuck` |
 | `FACTORY_MAX_REWORK_ROUNDS` | 4 | CI rework rounds before `factory:stuck` |
-| `FACTORY_AUTOMERGE` | unset | `on` turns auto-merge on |
+| `FACTORY_AUTOMERGE` | unset (on) | `off` turns auto-merge off |
 | `FACTORY_AUTOMERGE_MAX_RISK` | `low` | highest risk label auto-merge accepts |
 
 Secrets: `ANTHROPIC_API_KEY` (recommended for shared CI) or `CLAUDE_CODE_OAUTH_TOKEN` (from `claude setup-token`, billed to your subscription). Set one.

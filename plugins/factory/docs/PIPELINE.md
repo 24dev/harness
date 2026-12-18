@@ -26,7 +26,7 @@ flowchart TD
     SR -->|pass| PR[PR with Merge Danger]
     PR --> CI[CI: gates · evals · Claude Review · merge gate]
     CI -->|fail, max 5| L1
-    CI -->|green, low risk| M[Merge<br/>human now, auto-merge later]
+    CI -->|green, low risk| M[Merge<br/>auto-merge when green and low risk]
     CI -->|green, risky| H[Human approval] --> M
 ```
 

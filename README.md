@@ -170,7 +170,7 @@ Cloud sessions can't use GitHub GraphQL, so `gh pr create`, `gh pr checks` and `
 2. **Auto-fix or PR Steward.** A cloud session's auto-fix wakes that same session on failures and review comments; on Team/Enterprise, PR Steward does it for every PR. Neither approves nor merges.
 3. **CI rework** (`rework.yml`). PRs labelled `factory:rework-in-ci` and not watched by PR Steward get a fresh Sonnet agent with `/harness:rework`, up to 4 rounds, then `factory:stuck`.
 
-**Auto-merge** is built but off. With the repo variable `FACTORY_AUTOMERGE=on`, PRs at or below `FACTORY_AUTOMERGE_MAX_RISK` (default `low`) and without `factory:needs-human` get GitHub auto-merge; branch protection still waits for every required check.
+**Auto-merge** is on by default. When `gates`, `evals`, `factory / review` and `factory/merge-gate` are all green on the latest commit, the PR is labelled `risk:low` (or `risk:medium` if `FACTORY_AUTOMERGE_MAX_RISK` allows it) and carries no `factory:needs-human`, `factory:stuck` or `do-not-merge` label, the workflow merges it. It checks those conditions itself, so it works without branch protection or GitHub's auto-merge setting. Set the repo variable `FACTORY_AUTOMERGE` to `off` to stop it.
 
 ## Models and token spend
 
@@ -234,7 +234,7 @@ Its warning: a support assistant scored 62% → 91% while still burying the deli
 - [ ] Weeks 1–2: merge every PR yourself; note where your risk call differs from Claude Review's.
 - [ ] Tighten `risk-paths.txt`, `docs/RISK.md` and the review skill until they agree with you.
 - [ ] Build `evals/factory/` from those PRs.
-- [ ] Turn on `FACTORY_AUTOMERGE=on` with `max_risk` `low`; later consider `medium`. High-risk PRs and factory files always keep a human.
+- [ ] Auto-merge is on at `low`; later consider `FACTORY_AUTOMERGE_MAX_RISK=medium`, or `FACTORY_AUTOMERGE=off` to stop it. High-risk PRs and factory files always keep a human.
 
 **Cloud sessions need the account plugin.** A cloud session ignores the marketplace in a repo's `.claude/settings.json`, because adding it needs the workspace trust dialog, which cloud sessions don't show. Without the account plugin, `/harness:start` doesn't exist there; the app template's `CLAUDE.md` tells agents to stop and say so instead of building outside the factory.
 

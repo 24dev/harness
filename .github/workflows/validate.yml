@@ -39,6 +39,7 @@ jobs:
         run: |
           for f in plugins/factory/hooks/*.sh plugins/factory/scripts/*.sh plugins/factory/template/scripts/*.sh plugins/factory/template/.github/factory/*.sh scripts/*.sh; do bash -n "$f"; done
           python3 -m py_compile plugins/factory/scripts/factory_ci.py
+          python3 plugins/factory/scripts/test_factory_ci.py
       - name: Guard hook blocks what it must
         run: |
           # Outside any checkout, so the branch this workflow runs on can't change the result.

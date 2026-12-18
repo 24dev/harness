@@ -2,7 +2,7 @@ name: Factory Auto Merge
 
 on:
   workflow_run:
-    workflows: [Factory Review]
+    workflows: [CI, Factory Review]
     types: [completed]
 
 jobs:
@@ -10,6 +10,10 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
+      issues: write
+      checks: read
+      statuses: read
     uses: 24dev/harness/.github/workflows/auto-merge.yml@main
     with:
+      harness_ref: main
       max_risk: ${{ vars.FACTORY_AUTOMERGE_MAX_RISK || 'low' }}

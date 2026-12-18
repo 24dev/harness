@@ -5,6 +5,8 @@ publish: reads the review's structured output, applies the risk-path floor, writ
          comment, labels and job summary, then sets the merge gate. Exits 1 when the review fails.
 gate:    recomputes the merge gate for a PR (run when a human submits or dismisses a review).
 triage:  picks the review model (Opus for risky or large PRs, Sonnet otherwise).
+automerge: merges a PR once every required check is green, its risk label is within the ceiling and
+         nothing holds it for a human. Needs no branch protection.
 """
 
 import base64
@@ -13,6 +15,7 @@ import json
 import os
 import subprocess
 import sys
+import time
 
 MARKER = "<!-- factory-review"
 GATE_CONTEXT = "factory/merge-gate"
@@ -234,8 +237,92 @@ def gate():
     return 0
 
 
+HELD_LABELS = {NEEDS_HUMAN, STUCK, "do-not-merge"}
+DEFAULT_REQUIRED = ["gates", "evals", "factory / review", GATE_CONTEXT]
+RISK_CEILINGS = {"low": ["risk:low"], "medium": ["risk:low", "risk:medium"]}
+MERGEABLE_STATES = {"clean", "unstable", "has_hooks"}
+
+
+def check_states(check_runs, statuses):
+    """Latest result per check name: success, failure or pending."""
+    states = {}
+    for run in sorted(check_runs, key=lambda r: r["id"]):
+        if run["status"] != "completed":
+            states[run["name"]] = "pending"
+        elif run["conclusion"] in ("success", "neutral", "skipped"):
+            states[run["name"]] = "success"
+        else:
+            states[run["name"]] = "failure"
+    for status in statuses:
+        states[status["context"]] = {"success": "success", "pending": "pending"}.get(status["state"], "failure")
+    return states
+
+
+def automerge_decision(pr, check_runs, statuses, max_risk, required, head_sha):
+    """Returns (merge, reason). Merges only a fresh, mergeable, green PR that no human has to look at."""
+    if pr["state"] != "open" or pr.get("draft"):
+        return False, "PR is closed or a draft"
+    if pr["head"]["sha"] != head_sha:
+        return False, "a newer commit exists; its own run decides"
+    if pr["base"]["ref"] != pr["base"]["repo"]["default_branch"]:
+        return False, f"targets {pr['base']['ref']}, not the default branch (stacked PR)"
+    labels = {label["name"] for label in pr["labels"]}
+    if labels & HELD_LABELS:
+        return False, f"held for a human ({', '.join(sorted(labels & HELD_LABELS))})"
+    ceiling = RISK_CEILINGS.get(max_risk)
+    if ceiling is None:
+        return False, "max_risk must be low or medium"
+    if not labels & set(ceiling):
+        return False, f"no risk label at or below {max_risk}"
+    states = check_states(check_runs, statuses)
+    waiting = [name for name in required if states.get(name, "pending") == "pending"]
+    if waiting:
+        return False, f"waiting for {', '.join(waiting)}"
+    failed = [name for name in required if states[name] != "success"]
+    if failed:
+        return False, f"failing: {', '.join(failed)}"
+    if pr.get("mergeable_state") not in MERGEABLE_STATES:
+        return False, f"not mergeable ({pr.get('mergeable_state')})"
+    return True, "all required checks green, risk within the ceiling, no human hold"
+
+
+def automerge():
+    repo, branch, head_sha = env("REPO"), env("RUN_BRANCH"), env("RUN_HEAD_SHA")
+    max_risk = env("MAX_RISK", "low")
+    method = env("MERGE_METHOD", "squash")
+    required = [c.strip() for c in env("REQUIRED_CHECKS", ",".join(DEFAULT_REQUIRED)).split(",") if c.strip()]
+    owner = repo.split("/")[0]
+
+    found = gh_json("api", f"repos/{repo}/pulls?head={owner}:{branch}&state=open") or []
+    if not found:
+        print("No open PR for this branch.")
+        return 0
+    number = found[0]["number"]
+
+    pr = gh_json("api", f"repos/{repo}/pulls/{number}")
+    for _ in range(5):
+        if pr.get("mergeable_state") != "unknown":
+            break
+        time.sleep(4)
+        pr = gh_json("api", f"repos/{repo}/pulls/{number}")
+    runs = gh_json("api", "--paginate", "--slurp", f"repos/{repo}/commits/{head_sha}/check-runs?per_page=100") or []
+    check_runs = [r for page in runs for r in page.get("check_runs", [])]
+    combined = gh_json("api", f"repos/{repo}/commits/{head_sha}/status") or {}
+
+    ok, reason = automerge_decision(pr, check_runs, combined.get("statuses", []), max_risk, required, head_sha)
+    print(f"PR #{number}: {'merging' if ok else 'not merging'}: {reason}")
+    if not ok:
+        return 0
+
+    gh("api", "-X", "PUT", f"repos/{repo}/pulls/{number}/merge", "-f", f"merge_method={method}", "-f", f"sha={head_sha}")
+    gh("api", "-X", "DELETE", f"repos/{repo}/git/refs/heads/{branch}", check=False)
+    gh("api", f"repos/{repo}/issues/{number}/comments", "-f",
+       f"body=Merged automatically: {reason}. Set the repo variable FACTORY_AUTOMERGE to off to stop this.")
+    return 0
+
+
 if __name__ == "__main__":
-    commands = {"publish": publish, "gate": gate, "triage": triage}
+    commands = {"publish": publish, "gate": gate, "triage": triage, "automerge": automerge}
     if len(sys.argv) != 2 or sys.argv[1] not in commands:
-        raise SystemExit("usage: factory_ci.py publish|gate|triage")
+        raise SystemExit("usage: factory_ci.py publish|gate|triage|automerge")
     raise SystemExit(commands[sys.argv[1]]())

@@ -14,4 +14,4 @@ Once per app repo. Steps marked **you** need a human with admin rights.
 8. Optional, Team/Enterprise: Claude Ship (Code Review; PR Steward in Manual mode with a spend limit; Claude Approvals in observe mode with `docs/templates/approvals.yml`) and Claude Tag in Slack (`SLACK.md`). Claude Ship isn't available with the HIPAA configuration, ZDR or customer-managed keys.
 9. Run `/harness:foundation`, attended, and merge its PRs yourself.
 
-Optional repo variables: `FACTORY_AUTOMERGE` (leave unset at first), `FACTORY_AUTOMERGE_MAX_RISK`.
+Optional repo variables: `FACTORY_AUTOMERGE` (auto-merge is on unless this is `off`), `FACTORY_AUTOMERGE_MAX_RISK`.

@@ -22,8 +22,8 @@ One word for who is hurt if the change is wrong: `none`, `module`, `app`, `users
 
 | Risk | When | Merge |
 | - | - | - |
-| low | two-way door, blast radius `none`, `module` or `app`, under ~400 changed lines | merges on green checks (auto-merge, once on) |
-| medium | two-way door touching several modules, or a large diff | merges on green checks; auto-merge only if `FACTORY_AUTOMERGE_MAX_RISK=medium` |
+| low | two-way door, blast radius `none`, `module` or `app`, under ~400 changed lines | merges itself on green checks (auto-merge) |
+| medium | two-way door touching several modules, or a large diff | merges on green checks; merges itself only if `FACTORY_AUTOMERGE_MAX_RISK=medium` |
 | high | any one-way door, or blast radius `users`, `data` or `everyone` | waits for a human approval on the latest commit |
 
 Paths in `.github/factory/risk-paths.txt` always need a human, whatever the risk call. Add a path there whenever a human catches a risky change the review called low: that is how the brakes learn.

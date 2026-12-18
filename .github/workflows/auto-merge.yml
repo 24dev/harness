@@ -1,40 +1,50 @@
 name: Factory Auto Merge
 
-# Reusable. Does nothing unless the app repo's variable FACTORY_AUTOMERGE is "on".
-# It only turns on GitHub auto-merge; branch protection still waits for every required check,
-# including factory/merge-gate, which holds risky PRs until a human approves.
+# Reusable. Merges a PR once every required check is green and nothing holds it for a human:
+# the risk label is within the ceiling, and it has no factory:needs-human, factory:stuck or do-not-merge label.
+# It checks the conditions itself, so it works without branch protection or GitHub's auto-merge setting.
+# On by default; set the repo variable FACTORY_AUTOMERGE to off to stop it.
+# App repos call it from .github/workflows/factory-automerge.yml, on completion of CI and Factory Review.
 
 on:
   workflow_call:
     inputs:
+      harness_ref:
+        type: string
+        default: main
       max_risk:
-        description: Highest risk label that auto-merges (low or medium)
+        description: Highest risk label that merges on its own (low or medium)
         type: string
         default: low
+      merge_method:
+        type: string
+        default: squash
+      required_checks:
+        description: Comma-separated checks that must all be green
+        type: string
+        default: "gates,evals,factory / review,factory/merge-gate"
 
 jobs:
-  enable:
-    if: vars.FACTORY_AUTOMERGE == 'on' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'pull_request'
+  merge:
+    if: vars.FACTORY_AUTOMERGE != 'off' && github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    concurrency:
+      group: factory-automerge-${{ github.event.workflow_run.head_branch }}
+      cancel-in-progress: false
     steps:
-      - env:
+      - uses: actions/checkout@v6
+        with:
+          repository: 24dev/harness
+          ref: ${{ inputs.harness_ref }}
+          path: .harness
+      - name: Merge if everything is green
+        env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           RUN_BRANCH: ${{ github.event.workflow_run.head_branch }}
-          ALLOWED_RISK: ${{ inputs.max_risk }}
-        run: |
-          set -euo pipefail
-          pr=$(gh pr list -R "$REPO" --head "$RUN_BRANCH" --state open --json number --jq '.[0].number // empty')
-          [ -n "$pr" ] || exit 0
-          labels=$(gh pr view "$pr" -R "$REPO" --json labels --jq '[.labels[].name] | join(",")')
-          case ",$labels," in *,factory:needs-human,*|*,factory:stuck,*|*,do-not-merge,*) echo "Held for a human."; exit 0 ;; esac
-          case "$ALLOWED_RISK" in
-            low) allowed="risk:low" ;;
-            medium) allowed="risk:low risk:medium" ;;
-            *) echo "max_risk must be low or medium"; exit 1 ;;
-          esac
-          for r in $allowed; do
-            case ",$labels," in *,"$r",*) gh pr merge "$pr" -R "$REPO" --auto --squash; exit 0 ;; esac
-          done
-          echo "Risk above the auto-merge ceiling ($ALLOWED_RISK)."
+          RUN_HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          MAX_RISK: ${{ inputs.max_risk }}
+          MERGE_METHOD: ${{ inputs.merge_method }}
+          REQUIRED_CHECKS: ${{ inputs.required_checks }}
+        run: python3 .harness/plugins/factory/scripts/factory_ci.py automerge
